@@ -52,6 +52,19 @@ def effective_suffix() -> str:
     return current_preset()["suffix"]
 
 
+def effective_negative(default: str) -> str:
+    """Negative prompt del preset in uso (stesso criterio di effective_suffix).
+    Con lo stile personalizzato si usa il default."""
+    if style_state.custom_override.strip():
+        return default
+    presets = get_presets()
+    if style_state.shuffle_mode and style_state.last_used_preset_name:
+        for p in presets:
+            if p["name"] == style_state.last_used_preset_name:
+                return p.get("negative") or default
+    return current_preset().get("negative") or default
+
+
 def next_style() -> dict:
     n = len(get_presets())
     style_state.index = (style_state.index + 1) % n
