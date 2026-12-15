@@ -9,7 +9,7 @@ from config import (
     SD_MODEL,
     NUM_STEPS, IMG_SIZE_TEXT, IMG_SIZE_IDLE,
     CROSSFADE_TEXT, CROSSFADE_IDLE,
-    IDLE_AFTER, IDLE_WALK_STEPS,
+    IDLE_WALK_STEPS, DISPLAY_W,
     BEAT_ZOOM_AMOUNT, BEAT_ZOOM_DECAY,
     ENERGY_PAN_AMOUNT,
     BASS_TINT_STRENGTH, TREBLE_TINT_STRENGTH,
@@ -32,13 +32,12 @@ class LiveConfig:
     img_size_idle = IMG_SIZE_IDLE
 
     # ---- Video Generation Settings ----
-    video_enabled: bool = False
-    video_resolution: int = 256  # default width in pixels
+    video_enabled: bool = False          # registra la finestra visual in videos/
+    video_resolution: int = DISPLAY_W     # larghezza del video registrato (px)
 
     # ---- Tempistica karaoke ----
     crossfade_text = CROSSFADE_TEXT
     crossfade_idle = CROSSFADE_IDLE
-    idle_after = IDLE_AFTER
     idle_walk_steps = IDLE_WALK_STEPS
 
     # ---- Effetti reattivi alla musica ----

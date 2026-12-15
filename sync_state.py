@@ -52,17 +52,25 @@ class SyncState:
         return time.time() - self.song_start_time + self.manual_offset
 
     def current_line_index(self) -> int:
-        """Indice della riga di testo che dovrebbe essere visualizzata ora."""
-        if not self.lyrics_lines:
+        """Indice della riga di testo che dovrebbe essere visualizzata ora.
+        -1 se non ci sono testi o se siamo prima della prima riga (intro)."""
+        lines = self.lyrics_lines
+        if not lines:
             return -1
         pos = self.current_position_seconds()
         idx = -1
-        for i, (t, _) in enumerate(self.lyrics_lines):
+        for i, (t, _) in enumerate(lines):
             if t <= pos:
                 idx = i
             else:
                 break
-        return max(0, idx) if self.lyrics_lines else -1
+        return idx
+
+    def wallclock_for(self, song_t: float) -> float:
+        """time.time() in cui il brano raggiungerà la posizione `song_t`
+        (tenendo conto dell'offset manuale). Letto sotto lock per coerenza."""
+        with self._lock:
+            return self.song_start_time + song_t - self.manual_offset
 
     def get_line_window(self, before: int = 2, after: int = 2) -> list:
         """Ritorna [(text, is_current, is_past), ...] per la finestra attorno alla riga corrente."""
@@ -124,6 +132,8 @@ class SyncState:
                 self.lyrics_synced = False
                 self.song_start_time = time.time()  # stima iniziale: ora siamo all'inizio
                 self.manual_offset = 0.0
+                self.is_playing = True
+                self.paused_position = 0.0
                 return True
             return False
 
@@ -133,27 +143,32 @@ class SyncState:
             self.lyrics_source = source
             self.lyrics_synced = synced
 
+    # I controlli manuali agiscono SOLO su manual_offset: così non vengono
+    # sovrascritti dal sync del sistema operativo (ogni 1 s) né dall'auto-sync
+    # Shazam (ogni 30 s). L'offset resta valido fino al cambio canzone.
+
+    def _shift_to(self, target_t: float):
+        """Sposta l'offset manuale in modo che ADESSO la posizione sia target_t
+        (+10 ms, così cadiamo sicuramente DENTRO la riga e non un attimo prima)."""
+        pos = self.current_position_seconds()
+        with self._lock:
+            self.manual_offset += target_t + 0.01 - pos
+
     def resync_to_current_line(self):
-        """Premuto SPACE: assume che adesso siamo all'inizio della riga attualmente mostrata."""
+        """Premuto SPACE: assume che adesso siamo all'inizio della riga attualmente mostrata
+        (o della prima riga, se siamo ancora nell'intro)."""
         if not self.lyrics_lines:
             return
-        idx = self.current_line_index()
-        if 0 <= idx < len(self.lyrics_lines):
-            target_t = self.lyrics_lines[idx][0]
-            with self._lock:
-                self.song_start_time = time.time() - target_t
-                self.manual_offset = 0.0
+        idx = max(0, self.current_line_index())
+        self._shift_to(self.lyrics_lines[idx][0])
 
     def jump_line(self, delta: int):
-        """Salta avanti/indietro di N righe (tasti L/. ad esempio)."""
+        """Frecce su/giù: salta avanti/indietro di N righe."""
         if not self.lyrics_lines:
             return
         idx = self.current_line_index() + delta
         idx = max(0, min(idx, len(self.lyrics_lines) - 1))
-        target_t = self.lyrics_lines[idx][0]
-        with self._lock:
-            self.song_start_time = time.time() - target_t
-            self.manual_offset = 0.0
+        self._shift_to(self.lyrics_lines[idx][0])
 
     def adjust_offset(self, delta: float):
         """Frecce sinistra/destra: aggiusta il sync di +/- secondi senza saltare riga."""
@@ -183,8 +198,9 @@ class SyncState:
         new_start_time = time.time() - current_song_pos
 
         with self._lock:
+            # manual_offset NON viene azzerato: le correzioni dell'utente restano
             self.song_start_time = new_start_time
-            self.manual_offset = 0.0
+            self.is_playing = True
             self.last_auto_sync_time = time.time()
             self.last_auto_sync_song_pos = current_song_pos
         return True

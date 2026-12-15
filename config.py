@@ -33,9 +33,7 @@ NUM_STEPS = 2
 
 GUIDANCE = 1.5                       # Con SDXL-Turbo usiamo un minimo di guidance (1.5-2.0) per attivare i negative prompt
 NEGATIVE_PROMPT = "ugly, deformed, bad anatomy, text, sign, watermark, messy, blurry, low resolution, bad quality, noisy, glitchy, portrait, face, person, human"
-IDLE_AFTER = 6.0
 IDLE_WALK_STEPS = 24
-PROMPT_CACHE_SIZE = 64
 
 
 # ============== DISPLAY ==============
@@ -941,14 +939,3 @@ STYLE_PRESETS = [
     },
 ]
 
-
-# ============== ANTI-ALLUCINAZIONI ==============
-HALLUCINATION_BLACKLIST = [
-    "thank you for watching", "thanks for watching", "thank you so much for watching",
-    "subscribe to", "like and subscribe", "don't forget to subscribe",
-    "see you in the next", "see you next time",
-    "grazie per aver guardato", "iscrivetevi al canale", "iscriviti al canale",
-    "ci vediamo nel prossimo", "ci vediamo alla prossima",
-    "music playing", "[music]", "♪", "♫",
-    "you", ".", "...",
-]

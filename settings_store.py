@@ -28,7 +28,6 @@ def _collect_state() -> dict:
             "img_size_idle": live.img_size_idle,
             "crossfade_text": live.crossfade_text,
             "crossfade_idle": live.crossfade_idle,
-            "idle_after": live.idle_after,
             "idle_walk_steps": live.idle_walk_steps,
             "beat_zoom_amount": live.beat_zoom_amount,
             "beat_zoom_decay": live.beat_zoom_decay,
@@ -39,12 +38,19 @@ def _collect_state() -> dict:
             "audio_device_key": live.audio_device_key,
             "transitions_enabled": dict(live.transitions_enabled),
             "video_enabled": getattr(live, "video_enabled", False),
-            "video_resolution": getattr(live, "video_resolution", 256),
+            "video_resolution": getattr(live, "video_resolution", 1280),
             # v2 additions
             "use_image_continuity": getattr(live, "use_image_continuity", False),
             "image_continuity_strength": getattr(live, "image_continuity_strength", 0.55),
             "predictive_lookahead": getattr(live, "predictive_lookahead", 1.0),
             "word_by_word": getattr(live, "word_by_word", True),
+            "long_break_threshold": live.long_break_threshold,
+            # modello e LoRA: prima si perdevano al riavvio
+            "current_model": live.current_model,
+            "current_style_lora": live.current_style_lora,
+            "lora_weight": live.lora_weight,
+            "style_lora_weight": live.style_lora_weight,
+            "guidance_scale": live.guidance_scale,
         },
         "style": {
             "index": style_state.index,
