@@ -25,10 +25,15 @@ def _download_thread(model_id):
         print(f"[model_manager] Avvio download {model_id}...")
         # snapshot_download scarica l'intero repository.
         # I modelli Diffusers sono strutturati come cartelle, quindi questo è corretto.
-        snapshot_download(
-            repo_id=model_id,
-            tqdm_class=make_tqdm_with_callback(progress_callback)
-        )
+        from zimage import is_zimage, download_zimage
+        if is_zimage(model_id):
+            # solo config/VAE/text encoder + transformer GGUF 4 bit (~13 GB invece di ~33)
+            download_zimage(tqdm_class=make_tqdm_with_callback(progress_callback))
+        else:
+            snapshot_download(
+                repo_id=model_id,
+                tqdm_class=make_tqdm_with_callback(progress_callback)
+            )
         sync_state.download_status = "Download completato!"
         sync_state.new_model_ready = True
         print(f"[model_manager] Download completato per {model_id}")

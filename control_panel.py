@@ -550,6 +550,7 @@ def control_panel_thread(stop_event: threading.Event):
         # --- IMMAGINI (Solo Testo -> Immagine Singola) ---
         "stabilityai/sd-turbo": "[IMG] SD Turbo (~3 GB VRAM)",
         "stabilityai/sdxl-turbo": "[IMG] SDXL Turbo (~6.5 GB VRAM)",
+        "Tongyi-MAI/Z-Image-Turbo": "[QUALITÀ] Z-Image Turbo 4-bit (lento, ~7 GB VRAM, ~13 GB download)",
         "cagliostrolab/animagine-xl-3.1": "[IMG] Animagine XL 3.1 (Anime, ~6.5 GB VRAM)",
         
         # --- FAST (pochi step, ideali per l'animazione continua) ---
@@ -594,12 +595,21 @@ def control_panel_thread(stop_event: threading.Event):
             live.current_model = selected_key
             
             # Suggerisci guidance in base al modello
-            if "lightning" in selected_key.lower():
+            if "z-image" in selected_key.lower():
+                set_slider_value("guidance_scale", 0.0)
+                set_slider_value("num_steps", 8)
+            elif "lightning" in selected_key.lower():
                 set_slider_value("guidance_scale", 1.0)
+                set_slider_value("num_steps", 4)
             elif "turbo" in selected_key.lower():
                 set_slider_value("guidance_scale", 1.5)
-            elif "sdxs" in selected_key.lower() or "lcm" in selected_key.lower():
+                set_slider_value("num_steps", 2)
+            elif "sdxs" in selected_key.lower():
                 set_slider_value("guidance_scale", 1.0)
+                set_slider_value("num_steps", 1)
+            elif "lcm" in selected_key.lower():
+                set_slider_value("guidance_scale", 1.0)
+                set_slider_value("num_steps", 4)
             else:
                 set_slider_value("guidance_scale", 7.5)
                 

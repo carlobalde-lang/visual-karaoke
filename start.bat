@@ -66,7 +66,7 @@ if !errorlevel! neq 0 (
 
 REM ---------- Verifica dipendenze ----------
 echo Verifico dipendenze Python...
-!PY! -c "import pygame, shazamio, diffusers, torch, soundcard, soundfile, winsdk, customtkinter" 1>nul 2>nul
+!PY! -c "import pygame, shazamio, torch, soundcard, soundfile, winsdk, customtkinter, gguf, bitsandbytes; from diffusers import ZImagePipeline" 1>nul 2>nul
 if !errorlevel! neq 0 (
     echo.
     echo Prima esecuzione: installo tutte le dipendenze ^(~3 GB di download^)
