@@ -19,13 +19,14 @@ import torch
 from diffusers import AutoPipelineForText2Image, AutoPipelineForImage2Image
 
 from config import (
-    SD_MODEL, NEGATIVE_PROMPT,
+    SD_MODEL, NEGATIVE_PROMPT, DISPLAY_W, DISPLAY_H,
     ENERGY_MOOD_LOW, ENERGY_MOOD_HIGH, BASS_MOOD, TREBLE_MOOD,
 )
 from live_config import live
 from audio_capture import music_state
 from style_state import effective_negative, effective_suffix, pick_active_preset, style_state
 from sync_state import sync_state
+from image_dims import generation_dims, is_native_512, with_anatomy_negative
 from generation_mode import determine_generation_mode
 from zimage import is_zimage, load_zimage_pipeline
 
@@ -208,9 +209,11 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
     # stato per modalità testo
     generated_song_id = ""           # se cambia canzone, reset di generated_indices
     generated_indices = set()        # indici delle righe già generate per la canzone corrente
-    last_text_image = None           # PIL Image per img2img continuity
+    last_text_image = None           # PIL Image per img2img continuity (ancora della riga)
+    line_seed = 0                    # seed della riga corrente: il morphing resta coerente
+    morph_frame = 0                  # contatore fotogrammi del morphing sulla riga
 
-    def new_latent(size: int) -> torch.Tensor:
+    def new_latent(width: int, height: int) -> torch.Tensor:
         """Rumore iniziale per il latent walk, nella forma giusta per il modello
         caricato (SD/SDXL: 4 canali fp16; Z-Image: 16 canali fp32)."""
         if hasattr(t2i_pipe, "unet"):
@@ -218,8 +221,9 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
         else:
             channels, dtype = t2i_pipe.transformer.in_channels, torch.float32
         scale = getattr(t2i_pipe, "vae_scale_factor", 8)
-        side = 2 * (size // (scale * 2))
-        return torch.randn((1, channels, side, side), device="cuda", dtype=dtype)
+        lat_w = 2 * (width // (scale * 2))
+        lat_h = 2 * (height // (scale * 2))
+        return torch.randn((1, channels, lat_h, lat_w), device="cuda", dtype=dtype)
 
     def _put_image(img, fade, show_at):
         image_queue.put((img, fade, show_at))
@@ -256,6 +260,9 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
         num_steps = live.num_steps
         img_size_text = live.img_size_text
         img_size_idle = live.img_size_idle
+        # rapporto del display e risoluzione nativa: niente stiramenti né soggetti duplicati
+        text_w, text_h = generation_dims(img_size_text, loaded_model, DISPLAY_W, DISPLAY_H)
+        idle_w, idle_h = generation_dims(img_size_idle, loaded_model, DISPLAY_W, DISPLAY_H)
         idle_walk_steps = live.idle_walk_steps
 
         # reset del set se la canzone è cambiata
@@ -292,8 +299,8 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
                     t_now = min(1.0, walk_step / max(1, idle_walk_steps - 1))
                     walk_latent_a = slerp(walk_latent_a, walk_latent_b, t_now)
                 else:
-                    walk_latent_a = walk_latent_b if walk_latent_b is not None else new_latent(img_size_idle)
-                walk_latent_b = new_latent(img_size_idle)
+                    walk_latent_a = walk_latent_b if walk_latent_b is not None else new_latent(idle_w, idle_h)
+                walk_latent_b = new_latent(idle_w, idle_h)
                 walk_step = 0.0
                 if walk_prompt is None or beat_hit and random.random() < 0.4:
                     active_preset = pick_active_preset()
@@ -304,7 +311,7 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
             walk_step += 0.7 + 3.5 * energy
 
             style_suffix = effective_suffix()
-            negative = effective_negative(NEGATIVE_PROMPT)
+            negative = with_anatomy_negative(effective_negative(NEGATIVE_PROMPT))
             full_idle_prompt = f"{walk_prompt}, {style_suffix}" if style_suffix else walk_prompt
 
             style_state.last_prompt = full_idle_prompt
@@ -313,7 +320,7 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
             try:
                 result = t2i_pipe(
                     prompt=full_idle_prompt, negative_prompt=negative, num_inference_steps=num_steps, guidance_scale=eff_guidance,
-                    height=img_size_idle, width=img_size_idle, latents=latents,
+                    height=idle_h, width=idle_w, latents=latents,
                 )
                 new_img = result.images[0]
                 _put_image(new_img, live.crossfade_idle, 0.0)
@@ -329,25 +336,34 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
         mood = build_mood_modifier(energy, bass, treble)
         pick_active_preset()
         style_suffix = effective_suffix()
-        negative = effective_negative(NEGATIVE_PROMPT)
+        negative = with_anatomy_negative(effective_negative(NEGATIVE_PROMPT))
 
         lyric_for_prompt = line_text
 
 
         full = f"{lyric_for_prompt}, {style_suffix}"
+        if is_native_512(loaded_model) and "face" in negative.split(", "):
+            # i modelli a 512 px sbagliano i primi piani: inquadratura ampia
+            full = f"{full}, wide shot"
         if mood:
             full = f"{full}, {mood}"
 
         style_state.last_prompt = full
         style_state.last_prompt_mode = "text"
 
-        gen = torch.Generator(device="cuda").manual_seed(random.randint(0, 2**31 - 1))
+        if mode == "NEW_TEXT":
+            line_seed = random.randint(0, 2**31 - 1)
+            morph_frame = 0
+        else:
+            morph_frame += 1
+        # Morphing: stesso seed per qualche fotogramma, così l'animazione resta coerente
+        gen = torch.Generator(device="cuda").manual_seed(line_seed + morph_frame // 4)
 
         try:
             if mode == "NEW_TEXT":
                 use_continuity = live.use_image_continuity and last_text_image is not None
                 if use_continuity:
-                    init = last_text_image.resize((img_size_text, img_size_text))
+                    init = last_text_image.resize((text_w, text_h))
                     strength = max(0.1, min(0.95, live.image_continuity_strength))
                     eff_steps = max(num_steps, int(1.0 / max(strength, 0.05)) + 1)
                     result = i2i_pipe(
@@ -357,7 +373,7 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
                 else:
                     result = t2i_pipe(
                         prompt=full, negative_prompt=negative, num_inference_steps=num_steps, guidance_scale=eff_guidance,
-                        height=img_size_text, width=img_size_text, generator=gen,
+                        height=text_h, width=text_w, generator=gen,
                     )
                     
                 new_img = result.images[0]
@@ -376,24 +392,24 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
             elif mode == "CONTINUOUS_TEXT":
                 # Animazione continua (Breathing / Morphing) guidata dall'audio
                 if last_text_image is not None:
-                    init = last_text_image.resize((img_size_text, img_size_text))
-                    # Strength bassa modulata dall'energia (0.15 tranquillo -> 0.35 forte)
-                    # Aumentata la forza per permettere più variazione (era 0.15 + 0.20 * energy)
-                    strength = max(0.2, min(0.6, 0.3 + 0.3 * energy))
+                    init = last_text_image.resize((text_w, text_h))
+                    # Si parte sempre dall'immagine della riga (ancora), mai dal fotogramma
+                    # precedente: rielaborare l'output all'infinito accumula artefatti
+                    # (volti doppi, nasi e bocche ripetuti). Strength 0.15 -> 0.35 con l'energia.
+                    strength = max(0.15, min(0.35, 0.15 + 0.2 * energy))
                     eff_steps = max(num_steps, int(1.0 / max(strength, 0.05)) + 1)
                     result = i2i_pipe(
                         prompt=full, negative_prompt=negative, image=init, strength=strength,
                         num_inference_steps=eff_steps, guidance_scale=eff_guidance, generator=gen,
                     )
                     new_img = result.images[0]
-                    last_text_image = new_img
                     # Crossfade veloce per simulare un video a ~3-5 fps
                     _put_image(new_img, 0.15, 0.0)
                 else:
                     # Fallback (non dovrebbe succedere)
                     result = t2i_pipe(
                         prompt=full, negative_prompt=negative, num_inference_steps=num_steps, guidance_scale=eff_guidance,
-                        height=img_size_text, width=img_size_text, generator=gen,
+                        height=text_h, width=text_w, generator=gen,
                     )
                     last_text_image = result.images[0]
                     _put_image(last_text_image, live.crossfade_text, 0.0)

@@ -93,7 +93,7 @@ In entrambi i casi puoi correggere a mano: `← / →` sposta di 0.5 s, `↑ / �
 
 ## Registrazione video
 
-Nel pannello controlli, sezione **🎬 Registrazione video**, attiva *Registra video*. Ogni canzone diventa un file `videos/video_<data>_<artista - titolo>.mp4` con l'audio catturato. La registrazione:
+Nel pannello controlli, sezione **🎬 Registrazione video**, attiva *Registra video* (all'avvio è sempre spenta, anche se l'avevi attivata la volta prima). Ogni canzone diventa un file `videos/video_<data>_<artista - titolo>.mp4` con l'audio catturato. La registrazione:
 - non cambia la risoluzione delle immagini generate (lo slider imposta solo la larghezza del video, 640–1920 px)
 - resta sincronizzata anche se qualche frame si perde
 - alla chiusura dell'app l'ultimo video viene salvato prima di uscire
