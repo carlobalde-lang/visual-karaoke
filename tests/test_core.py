@@ -114,3 +114,23 @@ class PresetsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_generation_dims_respect_native_and_aspect():
+    from image_dims import generation_dims, native_size
+    assert native_size("stabilityai/sd-turbo") == 512
+    assert native_size("Tongyi-MAI/Z-Image-Turbo") == 1024
+    # SD-Turbo: anche chiedendo 768 non si supera l'area nativa (no soggetti duplicati)
+    w, h = generation_dims(768, "stabilityai/sd-turbo")
+    assert w * h <= 512 * 512 * 1.15 and w > h and w % 64 == 0 and h % 64 == 0
+    # SDXL: 768 richiesto -> area simile, rapporto 16:9 circa
+    w, h = generation_dims(768, "RunDiffusion/Juggernaut-XL-Lightning")
+    assert abs(w / h - 16 / 9) < 0.1
+
+
+def test_anatomy_negative_added_once():
+    from image_dims import with_anatomy_negative
+    neg = with_anatomy_negative("blurry, extra limbs")
+    assert neg.startswith("blurry, extra limbs")
+    assert neg.count("extra limbs") == 1 and "extra nose" in neg
+    assert with_anatomy_negative(neg) == neg
