@@ -27,6 +27,7 @@ from audio_capture import music_state
 from style_state import effective_suffix, pick_active_preset, style_state
 from sync_state import sync_state
 from generation_mode import determine_generation_mode
+from zimage import is_zimage, load_zimage_pipeline
 
 
 def slerp(a: torch.Tensor, b: torch.Tensor, t: float) -> torch.Tensor:
@@ -67,8 +68,16 @@ def _is_fast_model(model_id: str) -> bool:
     return any(k in model_id.lower() for k in FAST_MODEL_KEYS)
 
 
+def _is_slow_model(model_id: str) -> bool:
+    """Modelli di qualità ma lenti (secondi per immagine): niente animazione
+    continua img2img sulla riga corrente, solo un'immagine per riga."""
+    return is_zimage(model_id)
+
+
 def _load_base_pipeline(model_id: str):
     """Carica la pipeline text2image per un modello HF o un file .safetensors (SDXL)."""
+    if is_zimage(model_id):
+        return load_zimage_pipeline()
     if os.path.isfile(model_id) and model_id.endswith(".safetensors"):
         print(f"[sd] caricamento modello custom da file: {model_id}...")
         from diffusers import StableDiffusionXLPipeline
@@ -106,14 +115,15 @@ def build_pipelines(model_id: str):
     """Ritorna (t2i, i2i) pronte all'uso, con LoRA di velocità/stile se servono."""
     t2i = _load_base_pipeline(model_id)
     t2i.set_progress_bar_config(disable=True)
-    try:
-        t2i.unet.to(memory_format=torch.channels_last)
-    except Exception as e:
-        print(f"[sd] channels_last non applicabile: {e}")
-    try:
-        t2i.enable_attention_slicing()
-    except Exception:
-        pass
+    if hasattr(t2i, "unet"):
+        try:
+            t2i.unet.to(memory_format=torch.channels_last)
+        except Exception as e:
+            print(f"[sd] channels_last non applicabile: {e}")
+        try:
+            t2i.enable_attention_slicing()
+        except Exception:
+            pass
 
     adapters, weights = [], []
 
@@ -201,7 +211,15 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
     last_text_image = None           # PIL Image per img2img continuity
 
     def new_latent(size: int) -> torch.Tensor:
-        return torch.randn((1, 4, size // 8, size // 8), device="cuda", dtype=torch.float16)
+        """Rumore iniziale per il latent walk, nella forma giusta per il modello
+        caricato (SD/SDXL: 4 canali fp16; Z-Image: 16 canali fp32)."""
+        if hasattr(t2i_pipe, "unet"):
+            channels, dtype = t2i_pipe.unet.config.in_channels, torch.float16
+        else:
+            channels, dtype = t2i_pipe.transformer.in_channels, torch.float32
+        scale = getattr(t2i_pipe, "vae_scale_factor", 8)
+        side = 2 * (size // (scale * 2))
+        return torch.randn((1, channels, side, side), device="cuda", dtype=dtype)
 
     def _put_image(img, fade, show_at):
         image_queue.put((img, fade, show_at))
@@ -347,6 +365,11 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
                 show_at = max(sync_state.wallclock_for(t_line), time.time())
                 generated_indices.add(idx)
                 _put_image(new_img, live.crossfade_text, show_at)
+
+            elif mode == "CONTINUOUS_TEXT" and _is_slow_model(loaded_model):
+                # modello lento: teniamo l'immagine della riga, niente morphing
+                time.sleep(0.1)
+                continue
 
             elif mode == "CONTINUOUS_TEXT":
                 # Animazione continua (Breathing / Morphing) guidata dall'audio

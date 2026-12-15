@@ -101,7 +101,11 @@ Nel pannello controlli, sezione **🎬 Registrazione video**, attiva *Registra v
 
 ## Modelli
 
-Dal pannello scegli il modello (SD-Turbo, SDXL Turbo, LCM, SDXS, SDXL Lightning…) o metti file `.safetensors` SDXL in `models/custom/` e LoRA di stile in `models/loras/`. Il modello scelto viene ricordato al riavvio. Al cambio modello quello vecchio viene tolto dalla VRAM prima di caricare il nuovo; se il nuovo non si carica si torna al precedente.
+Dal pannello scegli il modello (SD-Turbo, SDXL Turbo, LCM, SDXS, SDXL Lightning, Z-Image Turbo…) o metti file `.safetensors` SDXL in `models/custom/` e LoRA di stile in `models/loras/`. Il modello scelto viene ricordato al riavvio. Al cambio modello quello vecchio viene tolto dalla VRAM prima di caricare il nuovo; se il nuovo non si carica si torna al precedente.
+
+### Z-Image Turbo (qualità)
+
+[Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (Alibaba Tongyi, Apache 2.0) dà immagini nettamente migliori di SD/SDXL ma è più lento: un'immagine per riga invece dell'animazione continua. Per stare in 8 GB di VRAM usa il transformer GGUF a 4 bit ([jayn7/Z-Image-Turbo-GGUF](https://huggingface.co/jayn7/Z-Image-Turbo-GGUF), Q4_K_S) e il text encoder Qwen3-4B quantizzato a 4 bit, con CPU offload sotto i 12 GB. Primo download ~13 GB. Selezionandolo, guidance va a 0 e gli step a 8.
 
 ## Test
 
