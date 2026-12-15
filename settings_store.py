@@ -37,7 +37,6 @@ def _collect_state() -> dict:
             "energy_smoothing": live.energy_smoothing,
             "audio_device_key": live.audio_device_key,
             "transitions_enabled": dict(live.transitions_enabled),
-            "video_enabled": getattr(live, "video_enabled", False),
             "video_resolution": getattr(live, "video_resolution", 1280),
             "video_only_with_lyrics": getattr(live, "video_only_with_lyrics", True),
             # v2 additions
@@ -73,6 +72,8 @@ def _apply_state(data: dict):
     if "live" in data:
         d = data["live"]
         for key, value in d.items():
+            if key == "video_enabled":
+                continue  # la registrazione parte sempre spenta: si attiva dal pannello
             if key == "transitions_enabled" and isinstance(value, dict):
                 live.transitions_enabled.update(value)
             elif hasattr(live, key) and value is not None:

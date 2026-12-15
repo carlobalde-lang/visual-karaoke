@@ -134,3 +134,12 @@ def test_anatomy_negative_added_once():
     assert neg.startswith("blurry, extra limbs")
     assert neg.count("extra limbs") == 1 and "extra nose" in neg
     assert with_anatomy_negative(neg) == neg
+
+
+def test_video_recording_starts_off():
+    import settings_store
+    from live_config import live
+    assert "video_enabled" not in settings_store._collect_state().get("live", {})
+    live.video_enabled = False
+    settings_store._apply_state({"live": {"video_enabled": True}})
+    assert live.video_enabled is False
