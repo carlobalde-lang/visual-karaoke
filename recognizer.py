@@ -66,8 +66,16 @@ def recognizer_thread(audio_queue: queue.Queue, stop_event: threading.Event):
             print(f"[media_session] errore: {e}")
             os_info = None
 
+        # Usiamo la sessione media di Windows solo se sta suonando, oppure se è in
+        # pausa ma è proprio la canzone che stiamo seguendo (così il karaoke si
+        # ferma con la musica). Una sessione in pausa di un'ALTRA app (es. Spotify
+        # in background) non deve bloccare Shazam.
         if os_info:
             artist, title, pos, is_playing = os_info
+            if not is_playing and f"{artist}|{title}" != sync_state.song_id:
+                os_info = None
+
+        if os_info:
             new_song = sync_state.set_song(artist, title, 0)
             if new_song:
                 threading.Thread(
@@ -126,6 +134,7 @@ def recognizer_thread(audio_queue: queue.Queue, stop_event: threading.Event):
         if np.abs(audio).mean() < 0.001:
             continue
 
+        now = time.time()
         last_attempt = now
         sync_state.recognizing = True
         sync_state.status_message = "identifico la canzone..."

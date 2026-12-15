@@ -1,0 +1,86 @@
+"""Test della logica pura (niente GPU/audio). Lancia con:  python -m unittest discover tests"""
+
+import os
+import sys
+import time
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from generation_mode import determine_generation_mode  # noqa: E402
+from lyrics_provider import parse_lrc, _clean_name, _primary_artist  # noqa: E402
+from sync_state import SyncState  # noqa: E402
+
+LYRICS = [(10.0, "uno"), (15.0, "due"), (20.0, "tre"), (40.0, "quattro")]
+
+
+class ParseLrcTest(unittest.TestCase):
+    def test_basic_and_multi_timestamps(self):
+        lines = parse_lrc("[00:12.50]ciao\n[01:02.123][00:01.00]rit\n[ar:Artist]\n[00:05.00]")
+        self.assertEqual(lines, [(1.0, "rit"), (12.5, "ciao"), (62.123, "rit")])
+
+    def test_name_cleaning(self):
+        self.assertEqual(_clean_name("Song (feat. X) [Remix]"), "Song")
+        self.assertEqual(_clean_name("Artist ft. Other"), "Artist")
+        self.assertEqual(_primary_artist("Mefjus & Camo & Krooked"), "Mefjus")
+
+
+class GenerationModeTest(unittest.TestCase):
+    def mode(self, pos, generated=(), lookahead=1.0, long_break=10.0):
+        return determine_generation_mode(LYRICS, True, pos, set(generated), lookahead, long_break)
+
+    def test_idle_without_synced_lyrics(self):
+        self.assertEqual(determine_generation_mode(LYRICS, False, 12, set(), 1, 10)[0], "IDLE")
+        self.assertEqual(determine_generation_mode([], True, 12, set(), 1, 10)[0], "IDLE")
+
+    def test_intro_is_idle_until_lookahead(self):
+        self.assertEqual(self.mode(5.0)[0], "IDLE")
+        self.assertEqual(self.mode(9.5), ("NEW_TEXT", (0, 10.0, "uno")))
+
+    def test_mid_song_join_skips_past_lines(self):
+        # sync salta a 21s: va generata SOLO la riga corrente, non le 2 precedenti
+        self.assertEqual(self.mode(21.0), ("NEW_TEXT", (2, 20.0, "tre")))
+
+    def test_continuous_then_next_line_in_lookahead(self):
+        self.assertEqual(self.mode(16.0, generated={1})[0], "CONTINUOUS_TEXT")
+        self.assertEqual(self.mode(19.5, generated={1}), ("NEW_TEXT", (2, 20.0, "tre")))
+
+    def test_long_break_goes_idle(self):
+        self.assertEqual(self.mode(25.0, generated={2})[0], "IDLE")
+
+
+class SyncStateTest(unittest.TestCase):
+    def make(self, pos):
+        s = SyncState()
+        s.set_song("a", "b")
+        s.set_lyrics(list(LYRICS), "test", True)
+        s.song_start_time = time.time() - pos
+        return s
+
+    def test_intro_has_no_current_line(self):
+        self.assertEqual(self.make(3.0).current_line_index(), -1)
+        self.assertEqual(self.make(16.0).current_line_index(), 1)
+
+    def test_manual_controls_survive_os_sync(self):
+        s = self.make(16.0)
+        s.jump_line(+1)                      # ↓: vai a "tre"
+        self.assertEqual(s.current_line_index(), 2)
+        s.apply_os_sync(16.0, True)          # il sync dell'OS (ogni 1 s) non deve annullarlo
+        self.assertEqual(s.current_line_index(), 2)
+
+    def test_space_resync_survives_shazam_sync(self):
+        s = self.make(17.0)
+        s.resync_to_current_line()           # SPACE: ora siamo a 15.0
+        self.assertAlmostEqual(s.current_position_seconds(), 15.0, delta=0.05)
+        s.apply_shazam_sync(5.0, time.time(), 12.0)   # Shazam dice 17s
+        self.assertAlmostEqual(s.current_position_seconds(), 15.0, delta=0.05)
+
+    def test_new_song_resets_offset(self):
+        s = self.make(16.0)
+        s.adjust_offset(2.0)
+        s.set_song("c", "d")
+        self.assertEqual(s.manual_offset, 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

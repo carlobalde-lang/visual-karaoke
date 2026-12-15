@@ -1,6 +1,5 @@
 """Integrazione con Windows Media Session API per catturare metadati e sync esatto."""
 
-import asyncio
 try:
     from winsdk.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as MediaManager
 except ImportError:

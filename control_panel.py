@@ -9,9 +9,7 @@ Mostra:
 """
 
 import threading
-import time
 import tkinter as tk
-from tkinter import ttk
 import customtkinter as ctk
 
 from config import MANUAL_OFFSET_STEP
@@ -26,6 +24,7 @@ from preset_store import (
 from live_config import live
 from audio_capture import list_audio_devices, music_state
 from settings_store import request_save
+from video_generation import clamp_video_width
 
 
 def _save_later():
@@ -553,14 +552,14 @@ def control_panel_thread(stop_event: threading.Event):
         "stabilityai/sdxl-turbo": "[IMG] SDXL Turbo (~6.5 GB VRAM)",
         "cagliostrolab/animagine-xl-3.1": "[IMG] Animagine XL 3.1 (Anime, ~6.5 GB VRAM)",
         
-        # --- VIDEO (Generazione continua tramite morphing veloce) ---
+        # --- FAST (pochi step, ideali per l'animazione continua) ---
         # Usiamo modelli veloci (SD1.5 LCM o SDXS) per stare in 4GB VRAM!
-        "SimianLuo/LCM_Dreamshaper_v7": "[VIDEO] LCM DreamShaper v7 (~3 GB VRAM)",
-        "IDKiro/sdxs-512-dreamshaper": "[VIDEO] SDXS 512 DreamShaper (~2.5 GB VRAM)",
+        "SimianLuo/LCM_Dreamshaper_v7": "[FAST] LCM DreamShaper v7 (~3 GB VRAM)",
+        "IDKiro/sdxs-512-dreamshaper": "[FAST] SDXS 512 DreamShaper (~2.5 GB VRAM)",
         
-        # Modelli Video (Fast) per 8GB VRAM
-        "RunDiffusion/Juggernaut-XL-Lightning": "[VIDEO] Juggernaut XL Lightning (~6.5 GB VRAM)",
-        "Lykon/dreamshaper-xl-v2-turbo": "[VIDEO] DreamShaper XL Turbo (~6.5 GB VRAM)",
+        # Modelli veloci SDXL per 8GB VRAM
+        "RunDiffusion/Juggernaut-XL-Lightning": "[FAST] Juggernaut XL Lightning (~6.5 GB VRAM)",
+        "Lykon/dreamshaper-xl-v2-turbo": "[FAST] DreamShaper XL Turbo (~6.5 GB VRAM)",
     }
     
 
@@ -584,27 +583,6 @@ def control_panel_thread(stop_event: threading.Event):
 
     model_var = tk.StringVar(value=model_options[current_model_idx])
     
-    # Placeholder for video UI widgets (will be created later)
-    video_slider = None
-    video_label = None
-
-    def update_video_ui(selected_key: str):
-        """Enable video mode and UI if the selected model is tagged for video."""
-        selected_value = models_info.get(selected_key, "")
-        is_video = "[VIDEO]" in selected_value
-        live.video_enabled = is_video
-        # Enable or disable the slider accordingly
-        if video_slider:
-            state = "normal" if is_video else "disabled"
-            video_slider.configure(state=state)
-            video_label.configure(state=state)
-        # Optionally, set a default resolution when enabling
-        if is_video and live.video_resolution == 0:
-            live.video_resolution = 256
-        # Persist change
-        from settings_store import request_save
-        request_save()
-
     def on_model_change(choice):
         selected_key = None
         for k, v in models_info.items():
@@ -637,33 +615,10 @@ def control_panel_thread(stop_event: threading.Event):
                 lbl_model_status.configure(text="Stato: Modello locale pronto")
                 from sync_state import sync_state
                 sync_state.new_model_ready = True
-            
-            # Update video UI based on selected model
-            update_video_ui(selected_key)
+
 
     cb_model = ctk.CTkOptionMenu(model_frame, variable=model_var, values=model_options, command=on_model_change)
     cb_model.pack(fill="x", pady=(2, 6), padx=10)
-    # Initialize video UI based on current model
-    update_video_ui(live.current_model)
-
-    # Video resolution slider (initially disabled)
-    video_label = ctk.CTkLabel(model_frame, text="Video resolution (px)", font=("Segoe UI", 9))
-    video_label.pack(anchor="w", padx=10, pady=(4, 0))
-    video_slider = ctk.CTkSlider(model_frame, from_=256, to=1024, number_of_steps=8, command=None)
-    video_slider.set(live.video_resolution)
-    video_slider.pack(fill="x", padx=10, pady=(2, 6))
-    video_slider.configure(state="disabled")
-    video_label.configure(state="disabled")
-    # Ensure video UI reflects current model selection
-    update_video_ui(live.current_model)
-
-    def on_video_slider_change(v):
-        live.video_resolution = int(float(v))
-        from settings_store import request_save
-        request_save()
-
-    video_slider.configure(command=on_video_slider_change)
-
     make_slider(model_frame, "Peso LoRA (Forza stile/velocità)",
                 "lora_weight", 0.1, 2.0, fmt="{:.2f}")
 
@@ -695,6 +650,7 @@ def control_panel_thread(stop_event: threading.Event):
         if selected_path != live.current_style_lora:
             live.current_style_lora = selected_path
             print(f"[sd] LoRA di stile cambiato a: {selected_path}")
+            sync_state.new_model_ready = True   # il generatore ricarica la pipeline col nuovo LoRA
             from settings_store import request_save
             request_save()
 
@@ -710,6 +666,47 @@ def control_panel_thread(stop_event: threading.Event):
     prog_model = ctk.CTkProgressBar(model_frame)
     prog_model.set(0.0)
     prog_model.pack(fill="x", pady=(2, 0), padx=10)
+
+    # =========== REGISTRAZIONE VIDEO ===========
+    # Indipendente dal modello: non cambia la risoluzione delle immagini SD,
+    # registra la finestra visual (con audio) in videos/, un file per canzone.
+    video_frame = ctk.CTkFrame(scroll_frame)
+    video_frame.pack(fill="x", padx=10, pady=6)
+    ctk.CTkLabel(video_frame, text="🎬 Registrazione video", font=("Segoe UI", 12, "bold")).pack(anchor="w", padx=10, pady=(5, 2))
+    ctk.CTkLabel(video_frame,
+                 text="Registra la finestra visual + audio in videos/, un .mp4 per canzone. Richiede ffmpeg nel PATH.",
+                 font=("Segoe UI", 8), text_color="#aaa", wraplength=380, justify="left").pack(anchor="w", padx=10)
+
+    video_var = tk.BooleanVar(value=live.video_enabled)
+
+    def on_video_toggle():
+        live.video_enabled = video_var.get()
+        _save_later()
+
+    ctk.CTkSwitch(video_frame, text="Registra video", variable=video_var,
+                  command=on_video_toggle).pack(anchor="w", padx=10, pady=(4, 2))
+
+    live.video_resolution = clamp_video_width(live.video_resolution)
+    video_res_lbl = ctk.CTkLabel(video_frame, text=f"Larghezza video: {live.video_resolution} px", font=("Segoe UI", 9))
+    video_res_lbl.pack(anchor="w", padx=10, pady=(4, 0))
+    video_slider = ctk.CTkSlider(video_frame, from_=640, to=1920, number_of_steps=10)
+    video_slider.set(live.video_resolution)
+    video_slider.pack(fill="x", padx=10, pady=(2, 6))
+
+    def on_video_slider_change(v):
+        live.video_resolution = clamp_video_width(round(float(v) / 128) * 128)
+        video_res_lbl.configure(text=f"Larghezza video: {live.video_resolution} px")
+        _save_later()
+
+    video_slider.configure(command=on_video_slider_change)
+
+    # sincronizza lo switch se la registrazione viene disattivata dal programma (es. ffmpeg mancante)
+    def sync_video_switch():
+        if video_var.get() != live.video_enabled:
+            video_var.set(live.video_enabled)
+        root.after(1000, sync_video_switch)
+
+    sync_video_switch()
 
     # =========== PARAMETRI LIVE ===========
     live_frame = ctk.CTkFrame(scroll_frame)
@@ -758,8 +755,6 @@ def control_panel_thread(stop_event: threading.Event):
                 "crossfade_text", 0.3, 3.0, fmt="{:.2f}s")
     make_slider(live_frame, "Crossfade idle (s)",
                 "crossfade_idle", 0.1, 1.5, fmt="{:.2f}s")
-    make_slider(live_frame, "Pausa prima dell'idle (s)",
-                "idle_after", 2.0, 20.0, fmt="{:.1f}s")
     make_slider(live_frame, "Frame per walk idle",
                 "idle_walk_steps", 8, 60, fmt="{:.0f}", as_int=True)
 

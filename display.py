@@ -143,7 +143,24 @@ def pil_to_surface(img: Image.Image, size: tuple) -> pygame.Surface:
     return pygame.image.fromstring(img.tobytes(), img.size, img.mode)
 
 
+_text_cache = {}
+_TEXT_CACHE_MAX = 400
+
+
 def render_text_with_shadow(font: pygame.font.Font, text: str, color, shadow=(0, 0, 0)):
+    """Rende il testo con ombra. Le surface sono in cache: lo stesso testo viene
+    ridisegnato ogni frame a 60 fps. Ritorna una COPIA (il chiamante usa set_alpha)."""
+    key = (id(font), text, tuple(color), tuple(shadow))
+    cached = _text_cache.get(key)
+    if cached is None:
+        if len(_text_cache) >= _TEXT_CACHE_MAX:
+            _text_cache.clear()
+        cached = _render_text_with_shadow(font, text, color, shadow)
+        _text_cache[key] = cached
+    return cached.copy()
+
+
+def _render_text_with_shadow(font: pygame.font.Font, text: str, color, shadow=(0, 0, 0)):
     main = font.render(text, True, color)
     shadow_surf = font.render(text, True, shadow)
     out = pygame.Surface((main.get_width() + 4, main.get_height() + 4), pygame.SRCALPHA)
@@ -179,7 +196,7 @@ def _toggle_fullscreen_safe():
         return False
 
 
-def display_loop(image_queue: queue.Queue, video_queue: queue.Queue, stop_event: threading.Event):
+def display_loop(image_queue: queue.Queue, video_frame_queue: queue.Queue, stop_event: threading.Event):
     pygame.init()
     # Mode iniziale: SCALED + RESIZABLE. toggle_fullscreen() poi switcherà senza ricreare.
     screen = pygame.display.set_mode((DISPLAY_W, DISPLAY_H), pygame.SCALED | pygame.RESIZABLE)
@@ -200,6 +217,7 @@ def display_loop(image_queue: queue.Queue, video_queue: queue.Queue, stop_event:
         font_huge = pygame.font.Font(None, 48)
 
     prev_surf = pygame.Surface((DISPLAY_W, DISPLAY_H))
+    tint_surf = pygame.Surface((DISPLAY_W, DISPLAY_H))   # riusata ogni frame per i tint
     curr_surf = pygame.Surface((DISPLAY_W, DISPLAY_H))
     fade_start = time.time()
     fade_duration = CROSSFADE_TEXT
@@ -346,13 +364,11 @@ def display_loop(image_queue: queue.Queue, video_queue: queue.Queue, stop_event:
         warm = int(live.bass_tint_strength * smooth_bass)
         cool = int(live.treble_tint_strength * smooth_treble)
         if warm > 0:
-            t_warm = pygame.Surface((DISPLAY_W, DISPLAY_H))
-            t_warm.fill((warm, warm // 4, 0))
-            screen.blit(t_warm, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+            tint_surf.fill((warm, warm // 4, 0))
+            screen.blit(tint_surf, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
         if cool > 0:
-            t_cool = pygame.Surface((DISPLAY_W, DISPLAY_H))
-            t_cool.fill((0, cool // 3, cool))
-            screen.blit(t_cool, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+            tint_surf.fill((0, cool // 3, cool))
+            screen.blit(tint_surf, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
 
         # ---- testi karaoke ----
         if ui_flags.show_lyric:
@@ -367,9 +383,11 @@ def display_loop(image_queue: queue.Queue, video_queue: queue.Queue, stop_event:
                 line_surfs = []
                 for text, is_current, is_past in window:
                     if is_current and wbw and current_word_idx >= 0:
-                        # render parola-per-parola
+                        # render parola-per-parola, andando a capo se la riga è troppo lunga
                         words = text.split()
-                        word_surfs = []
+                        max_w = DISPLAY_W - 120
+                        space_w = font_big.size(" ")[0]
+                        row, row_w = [], 0
                         for wi, w in enumerate(words):
                             if wi < current_word_idx:
                                 # già cantata: bianco/grigio chiaro
@@ -383,8 +401,15 @@ def display_loop(image_queue: queue.Queue, video_queue: queue.Queue, stop_event:
                                 # ancora da cantare: bianco semitrasparente
                                 surf = render_text_with_shadow(font_big, w, LYRIC_FUTURE_COLOR)
                                 surf.set_alpha(140)
-                            word_surfs.append(surf)
-                        line_surfs.append(("words", word_surfs))
+                            extra = surf.get_width() + (space_w if row else 0)
+                            if row and row_w + extra > max_w:
+                                line_surfs.append(("words", row))
+                                row, row_w = [], 0
+                                extra = surf.get_width()
+                            row.append(surf)
+                            row_w += extra
+                        if row:
+                            line_surfs.append(("words", row))
                     else:
                         # rendering classico riga intera
                         if is_current:
@@ -498,10 +523,9 @@ def display_loop(image_queue: queue.Queue, video_queue: queue.Queue, stop_event:
             if now_time - last_video_frame_time >= 1.0 / 30.0:
                 last_video_frame_time = now_time
                 try:
-                    # estrai i pixel in formato RGB
-                    raw_str = pygame.image.tostring(screen, "RGB")
-                    img = Image.frombytes("RGB", (DISPLAY_W, DISPLAY_H), raw_str)
-                    video_queue.put_nowait(("frame", img, now_time, sync_state.song_id))
+                    # pixel RGB grezzi: video_generation li passa direttamente a ffmpeg
+                    raw = pygame.image.tostring(screen, "RGB")
+                    video_frame_queue.put_nowait((now_time, raw))
                 except queue.Full:
                     pass
                 except Exception as e:

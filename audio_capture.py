@@ -78,7 +78,7 @@ def _open_device(key):
 
 # -------- AUDIO CAPTURE LOOP --------
 
-def audio_capture_thread(audio_queue: queue.Queue, video_queue: queue.Queue, stop_event: threading.Event):
+def audio_capture_thread(audio_queue: queue.Queue, video_audio_queue: queue.Queue, stop_event: threading.Event):
     hop_samples = int(SAMPLE_RATE * ANALYSIS_HOP_SEC)
     chunk_samples = int(SAMPLE_RATE * CHUNK_SECONDS)
     freqs = np.fft.rfftfreq(hop_samples, 1.0 / SAMPLE_RATE)
@@ -103,7 +103,7 @@ def audio_capture_thread(audio_queue: queue.Queue, video_queue: queue.Queue, sto
                 while not stop_event.is_set():
                     # Cambio di device richiesto? esci dal recorder e ricomincia outer loop
                     if live.audio_device_key != active_key:
-                        print(f"[audio] cambio device richiesto, riavvio cattura")
+                        print("[audio] cambio device richiesto, riavvio cattura")
                         break
 
                     window = rec.record(numframes=hop_samples).flatten().astype(np.float32)
@@ -136,12 +136,11 @@ def audio_capture_thread(audio_queue: queue.Queue, video_queue: queue.Queue, sto
                     transcribe_buffer.append(window)
                     
                     if getattr(live, "video_enabled", False):
-                        from sync_state import sync_state
                         try:
-                            video_queue.put_nowait(("audio", window, sync_state.song_id))
+                            video_audio_queue.put_nowait((now, window))
                         except queue.Full:
                             pass
-                            
+
                     buffered += len(window)
                     if buffered >= chunk_samples:
                         audio_queue.put(np.concatenate(transcribe_buffer))

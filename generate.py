@@ -8,6 +8,8 @@ Modalità:
     * Long-line fallback: se la prossima riga è oltre N secondi, va in idle
 """
 
+import gc
+import os
 import queue
 import random
 import threading
@@ -17,13 +19,14 @@ import torch
 from diffusers import AutoPipelineForText2Image, AutoPipelineForImage2Image
 
 from config import (
-    SD_MODEL, GUIDANCE, NEGATIVE_PROMPT,
+    SD_MODEL, NEGATIVE_PROMPT,
     ENERGY_MOOD_LOW, ENERGY_MOOD_HIGH, BASS_MOOD, TREBLE_MOOD,
 )
 from live_config import live
 from audio_capture import music_state
-from style_state import current_preset, effective_suffix, pick_active_preset, style_state
+from style_state import effective_suffix, pick_active_preset, style_state
 from sync_state import sync_state
+from generation_mode import determine_generation_mode
 
 
 def slerp(a: torch.Tensor, b: torch.Tensor, t: float) -> torch.Tensor:
@@ -57,84 +60,130 @@ def pick_idle_prompt_from(preset: dict, energy: float) -> str:
     return random.choice(pool)
 
 
-def determine_generation_mode(generated_indices: set):
-    """Determina se dobbiamo andare in IDLE, NEW_TEXT, o CONTINUOUS_TEXT.
-    Ritorna (mode, line_info) dove line_info è (idx, t_line, text)."""
-    if not sync_state.lyrics_lines or not sync_state.lyrics_synced:
-        return "IDLE", None
-        
-    pos = sync_state.current_position_seconds()
-    lookahead = live.predictive_lookahead
-    long_break = live.long_break_threshold
-    lyrics = sync_state.lyrics_lines
-    
-    # 1. C'è una nuova riga da pre-generare (entro il lookahead)?
-    for i, (t, txt) in enumerate(lyrics):
-        if i in generated_indices:
-            continue
-        if t - pos < lookahead:
-            return "NEW_TEXT", (i, t, txt)
-            
-    # 2. Qual è la riga corrente?
-    current_idx = -1
-    for i, (t, txt) in enumerate(lyrics):
-        if t <= pos:
-            current_idx = i
-        else:
-            break
-            
-    if current_idx >= 0:
-        # Siamo su una riga. C'è una pausa troppo lunga prima della prossima?
-        if current_idx + 1 < len(lyrics):
-            next_t = lyrics[current_idx + 1][0]
-            if next_t - pos > long_break:
-                return "IDLE", None
-        # Altrimenti, animazione continua della riga corrente!
-        return "CONTINUOUS_TEXT", (current_idx, lyrics[current_idx][0], lyrics[current_idx][1])
-    else:
-        # Prima della prima riga
-        if lyrics[0][0] - pos > long_break:
-            return "IDLE", None
-        else:
-            # Siamo in attesa della prima riga (entro long_break, ma fuori lookahead)
-            # Rimaniamo in IDLE finché non scatta il lookahead
-            return "IDLE", None
+FAST_MODEL_KEYS = ("turbo", "lightning", "lcm", "sdxs")
 
 
-def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Event):
+def _is_fast_model(model_id: str) -> bool:
+    return any(k in model_id.lower() for k in FAST_MODEL_KEYS)
+
+
+def _load_base_pipeline(model_id: str):
+    """Carica la pipeline text2image per un modello HF o un file .safetensors (SDXL)."""
+    if os.path.isfile(model_id) and model_id.endswith(".safetensors"):
+        print(f"[sd] caricamento modello custom da file: {model_id}...")
+        from diffusers import StableDiffusionXLPipeline
+        try:
+            return StableDiffusionXLPipeline.from_single_file(
+                model_id, torch_dtype=torch.float16, safety_checker=None
+            ).to("cuda")
+        except Exception as e:
+            print(f"[sd] errore from_single_file: {e}. Provo con i text encoder di SDXL base...")
+            from transformers import CLIPTextModel, CLIPTextModelWithProjection
+            text_encoder = CLIPTextModel.from_pretrained(
+                "stabilityai/stable-diffusion-xl-base-1.0", subfolder="text_encoder", torch_dtype=torch.float16
+            )
+            text_encoder_2 = CLIPTextModelWithProjection.from_pretrained(
+                "stabilityai/stable-diffusion-xl-base-1.0", subfolder="text_encoder_2", torch_dtype=torch.float16
+            )
+            return StableDiffusionXLPipeline.from_single_file(
+                model_id, text_encoder=text_encoder, text_encoder_2=text_encoder_2,
+                torch_dtype=torch.float16,
+            ).to("cuda")
+
     try:
-        print(f"[sd] tentativo caricamento {live.current_model} con variant='fp16'...")
-        t2i_pipe = AutoPipelineForText2Image.from_pretrained(live.current_model, torch_dtype=torch.float16, variant="fp16", safety_checker=None, feature_extractor=None, requires_safety_checker=False).to("cuda")
-    except Exception as e:
-        print(f"[sd] Variante fp16 non disponibile o errore: {e}")
-        print(f"[sd] Caricamento {live.current_model} senza variant...")
-        t2i_pipe = AutoPipelineForText2Image.from_pretrained(
-            live.current_model, torch_dtype=torch.float16, safety_checker=None, feature_extractor=None, requires_safety_checker=False
+        print(f"[sd] caricamento {model_id} (variant fp16)...")
+        return AutoPipelineForText2Image.from_pretrained(
+            model_id, torch_dtype=torch.float16, variant="fp16", safety_checker=None
         ).to("cuda")
-    t2i_pipe.set_progress_bar_config(disable=True)
-    
-    # Ottimizzazioni per Windows
-    try:
-        t2i_pipe.unet.to(memory_format=torch.channels_last)
-        print("[sd] UNet ottimizzato con channels_last")
     except Exception as e:
-        print(f"[sd] Errore channels_last: {e}")
-        
+        print(f"[sd] variante fp16 non disponibile ({e}), carico senza variant...")
+        return AutoPipelineForText2Image.from_pretrained(
+            model_id, torch_dtype=torch.float16, safety_checker=None
+        ).to("cuda")
+
+
+def build_pipelines(model_id: str):
+    """Ritorna (t2i, i2i) pronte all'uso, con LoRA di velocità/stile se servono."""
+    t2i = _load_base_pipeline(model_id)
+    t2i.set_progress_bar_config(disable=True)
     try:
-        t2i_pipe.enable_attention_slicing()
+        t2i.unet.to(memory_format=torch.channels_last)
+    except Exception as e:
+        print(f"[sd] channels_last non applicabile: {e}")
+    try:
+        t2i.enable_attention_slicing()
     except Exception:
         pass
 
-    print("[sd] skip torch.compile (non supportato su Windows senza Triton)")
+    adapters, weights = [], []
 
-    # img2img pipeline condivide componenti col t2i (zero VRAM extra)
-    i2i_pipe = AutoPipelineForImage2Image.from_pipe(t2i_pipe)
-    i2i_pipe.set_progress_bar_config(disable=True)
+    # 1. LoRA di velocità (Hyper-SD) per modelli SDXL non nativamente veloci
+    if not _is_fast_model(model_id) and "xl" in model_id.lower():
+        print("[sd] modello SDXL non veloce: carico Hyper-SD LoRA (2 step)...")
+        try:
+            from huggingface_hub import hf_hub_download
+            from diffusers import DDIMScheduler
+            lora_path = hf_hub_download("ByteDance/Hyper-SD", "Hyper-SDXL-2steps-lora.safetensors")
+            t2i.load_lora_weights(lora_path, adapter_name="speed")
+            adapters.append("speed")
+            weights.append(live.lora_weight)
+            t2i.scheduler = DDIMScheduler.from_config(t2i.scheduler.config, timestep_spacing="trailing")
+        except Exception as e:
+            print(f"[sd] errore LoRA di velocità: {e}")
 
-    print("[sd] pronto (t2i + i2i)")
+    # 2. LoRA di stile scelto dal pannello
+    style_lora = live.current_style_lora
+    if style_lora and style_lora != "Nessuno" and os.path.exists(style_lora):
+        print(f"[sd] carico LoRA di stile: {style_lora}...")
+        try:
+            t2i.load_lora_weights(style_lora, adapter_name="style")
+            adapters.append("style")
+            weights.append(live.style_lora_weight)
+        except Exception as e:
+            print(f"[sd] errore LoRA di stile: {e}")
 
-    current_lora_path = None
-    is_fast_model = any(k in live.current_model.lower() for k in ["turbo", "lightning"])
+    if adapters:
+        t2i.set_adapters(adapters, adapter_weights=weights)
+
+    # img2img condivide i componenti col t2i (zero VRAM extra)
+    i2i = AutoPipelineForImage2Image.from_pipe(t2i)
+    i2i.set_progress_bar_config(disable=True)
+    return t2i, i2i
+
+
+def _free_vram():
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Event):
+    t2i_pipe = i2i_pipe = None
+    loaded_model = None
+
+    def load_model(model_id: str) -> bool:
+        """Libera la VRAM del modello attuale PRIMA di caricare il nuovo (evita OOM
+        sulle GPU da 8 GB). Se il nuovo fallisce, ricarica quello precedente."""
+        nonlocal t2i_pipe, i2i_pipe, loaded_model
+        previous = loaded_model
+        t2i_pipe = i2i_pipe = None
+        _free_vram()
+        candidates = [model_id] + [m for m in (previous, SD_MODEL) if m and m != model_id]
+        for candidate in candidates:
+            try:
+                t2i_pipe, i2i_pipe = build_pipelines(candidate)
+                loaded_model = candidate
+                live.current_model = candidate
+                print(f"[sd] pronto: {candidate}")
+                return candidate == model_id
+            except Exception as e:
+                print(f"[sd] errore caricamento {candidate}: {type(e).__name__}: {e}")
+                t2i_pipe = i2i_pipe = None
+                _free_vram()
+        raise RuntimeError("nessun modello Stable Diffusion caricabile")
+
+    load_model(live.current_model)
+
     last_lora_weight = live.lora_weight
     last_style_lora_weight = live.style_lora_weight
 
@@ -158,146 +207,38 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
         image_queue.put((img, fade, show_at))
 
     while not stop_event.is_set():
-        # Controlla se c'è un nuovo modello pronto
+        # Nuovo modello / LoRA di stile richiesto dal pannello?
         if sync_state.new_model_ready:
+            sync_state.new_model_ready = False
             print(f"[sd] ricaricamento modello su richiesta: {live.current_model}...")
-            
-            # Ricarica in variabili temporanee
-            try:
-                import os
-                if os.path.isfile(live.current_model) and live.current_model.endswith(".safetensors"):
-                    print(f"[sd] Caricamento modello custom da file: {live.current_model}...")
-                    from diffusers import StableDiffusionXLPipeline
-                    try:
-                        new_t2i = StableDiffusionXLPipeline.from_single_file(
-                            live.current_model, torch_dtype=torch.float16, safety_checker=None
-                        ).to("cuda")
-                    except Exception as e:
-                        print(f"[sd] Errore from_single_file: {e}. Provo con fallback per componenti mancanti...")
-                        from transformers import CLIPTextModel, CLIPTextModelWithProjection
-                        
-                        # Carica i text encoder dal modello base SDXL
-                        text_encoder = CLIPTextModel.from_pretrained(
-                            "stabilityai/stable-diffusion-xl-base-1.0", subfolder="text_encoder", torch_dtype=torch.float16
-                        ).to("cuda")
-                        text_encoder_2 = CLIPTextModelWithProjection.from_pretrained(
-                            "stabilityai/stable-diffusion-xl-base-1.0", subfolder="text_encoder_2", torch_dtype=torch.float16
-                        ).to("cuda")
-                        
-                        new_t2i = StableDiffusionXLPipeline.from_single_file(
-                            live.current_model, 
-                            text_encoder=text_encoder,
-                            text_encoder_2=text_encoder_2,
-                            torch_dtype=torch.float16,
-                        ).to("cuda")
-                else:
-                    try:
-                        print(f"[sd] tentativo caricamento {live.current_model} con variant='fp16'...")
-                        new_t2i = AutoPipelineForText2Image.from_pretrained(
-                            live.current_model, torch_dtype=torch.float16, variant="fp16", safety_checker=None
-                        ).to("cuda")
-                    except Exception as e:
-                        print(f"[sd] Variante fp16 non disponibile o errore: {e}")
-                        print(f"[sd] Caricamento {live.current_model} senza variant...")
-                        new_t2i = AutoPipelineForText2Image.from_pretrained(
-                            live.current_model, torch_dtype=torch.float16, safety_checker=None
-                        ).to("cuda")
-                new_t2i.set_progress_bar_config(disable=True)
-                try:
-                    new_t2i.enable_attention_slicing()
-                except Exception:
-                    pass
-                
-                # Gestione LoRA (Velocità e Stile)
-                is_fast_model_temp = any(k in live.current_model.lower() for k in ["turbo", "lightning", "lcm", "sdxs"])
-                
-                adapters_to_load = []
-                adapter_weights = []
-                
-                # 1. LoRA di velocità (Hyper-SD)
-                if not is_fast_model_temp and "xl" in live.current_model.lower():
-                    print(f"[sd] Modello non nativo Fast e SDXL rilevato. Carico Hyper-SD LoRA...")
-                    try:
-                        from huggingface_hub import hf_hub_download
-                        from diffusers import DDIMScheduler
-                        
-                        lora_path = hf_hub_download("ByteDance/Hyper-SD", "Hyper-SDXL-2steps-lora.safetensors")
-                        new_t2i.load_lora_weights(lora_path, adapter_name="speed")
-                        adapters_to_load.append("speed")
-                        adapter_weights.append(live.lora_weight)
-                        
-                        new_t2i.scheduler = DDIMScheduler.from_config(new_t2i.scheduler.config, timestep_spacing="trailing")
-                        print("[sd] Hyper-SD LoRA caricato con successo (impostato a 2 passi).")
-                    except Exception as lora_err:
-                        print(f"[sd] Errore nel caricamento del LoRA di velocità: {lora_err}")
-                
-                # 2. LoRA di stile personalizzato
-                if live.current_style_lora != "Nessuno" and os.path.exists(live.current_style_lora):
-                    print(f"[sd] Carico LoRA di stile custom: {live.current_style_lora}...")
-                    try:
-                        new_t2i.load_lora_weights(live.current_style_lora, adapter_name="style")
-                        adapters_to_load.append("style")
-                        adapter_weights.append(live.style_lora_weight)
-                        print("[sd] LoRA di stile caricato con successo.")
-                    except Exception as style_err:
-                        print(f"[sd] Errore nel caricamento del LoRA di stile: {style_err}")
-                
-                # Attiva gli adapter se presenti
-                if adapters_to_load:
-                    new_t2i.set_adapters(adapters_to_load, adapter_weights=adapter_weights)
-                
-                new_i2i = AutoPipelineForImage2Image.from_pipe(new_t2i)
-                new_i2i.set_progress_bar_config(disable=True)
-                
-                # Sostituisci i vecchi solo se il caricamento ha avuto successo
-                t2i_pipe = new_t2i
-                i2i_pipe = new_i2i
-                is_fast_model = is_fast_model_temp
-                
-                # Rilascia memoria del vecchio
-                torch.cuda.empty_cache()
-                
-                print(f"[sd] modello {live.current_model} caricato con successo.")
-            except Exception as e:
-                print(f"[sd] Errore nel caricamento del nuovo modello: {e}")
-                print("[sd] Mantengo il modello precedente in uso.")
-            
-            sync_state.new_model_ready = False  # Reset flag
-            
+            if not load_model(live.current_model):
+                print("[sd] caricamento fallito, rimango sul modello precedente.")
+            walk_latent_a = walk_latent_b = None
+            walk_step = float(live.idle_walk_steps)
+            last_text_image = None
+            last_lora_weight = live.lora_weight
+            last_style_lora_weight = live.style_lora_weight
+
         eff_guidance = live.guidance_scale
-        
-        # Controlla se i pesi dei LoRA sono cambiati
+
+        # Pesi LoRA cambiati dagli slider?
         if live.lora_weight != last_lora_weight or live.style_lora_weight != last_style_lora_weight:
-            print(f"[sd] Aggiorno pesi LoRA...")
             try:
                 active_adapters = t2i_pipe.get_active_adapters()
                 if active_adapters:
-                    weights = []
-                    for adapter in active_adapters:
-                        if adapter == "speed":
-                            weights.append(live.lora_weight)
-                        elif adapter == "style":
-                            weights.append(live.style_lora_weight)
-                    
+                    weights = [live.lora_weight if a == "speed" else live.style_lora_weight
+                               for a in active_adapters]
                     t2i_pipe.set_adapters(active_adapters, adapter_weights=weights)
-                
-                last_lora_weight = live.lora_weight
-                last_style_lora_weight = live.style_lora_weight
             except Exception as e:
-                print(f"[sd] Errore nell'aggiornamento dei pesi LoRA: {e}")
-        
+                print(f"[sd] errore aggiornamento pesi LoRA: {e}")
+            last_lora_weight = live.lora_weight
+            last_style_lora_weight = live.style_lora_weight
+
         # snapshot live values
         num_steps = live.num_steps
         img_size_text = live.img_size_text
         img_size_idle = live.img_size_idle
-        if getattr(live, "video_enabled", False):
-            res = getattr(live, "video_resolution", 256)
-            if res <= 0: res = 256
-            img_size_text = res
-            img_size_idle = res
-            
         idle_walk_steps = live.idle_walk_steps
-        long_break_threshold = live.long_break_threshold
 
         # reset del set se la canzone è cambiata
         if sync_state.song_id != generated_song_id:
@@ -316,25 +257,11 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
         current_beat = music_state.beat_count
 
         # ---- decide la modalità ----
-        mode, line_info = determine_generation_mode(generated_indices)
-
-        # ---- Gestione LoRA dinamico ----
-        active_preset = current_preset()
-        target_lora = active_preset.get("lora_path", None)
-        if target_lora != current_lora_path:
-            try:
-                if current_lora_path:
-                    print(f"[sd] scaricamento LoRA: {current_lora_path}")
-                    t2i_pipe.unfuse_lora()
-                    t2i_pipe.unload_lora_weights()
-                if target_lora:
-                    print(f"[sd] caricamento LoRA: {target_lora}")
-                    t2i_pipe.load_lora_weights(target_lora)
-                    t2i_pipe.fuse_lora()
-                current_lora_path = target_lora
-            except Exception as e:
-                print(f"[sd] errore cambio LoRA: {e}")
-                current_lora_path = target_lora  # evita di riprovare all'infinito se rotto
+        mode, line_info = determine_generation_mode(
+            sync_state.lyrics_lines, sync_state.lyrics_synced,
+            sync_state.current_position_seconds(), generated_indices,
+            live.predictive_lookahead, live.long_break_threshold,
+        )
 
         # ============== IDLE MODE ==============
         if mode == "IDLE":
@@ -370,7 +297,7 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
                     height=img_size_idle, width=img_size_idle, latents=latents,
                 )
                 new_img = result.images[0]
-                _put_image(new_img, 0.3, 0.0)
+                _put_image(new_img, live.crossfade_idle, 0.0)
             except Exception as e:
                 print(f"[sd] errore generazione IDLE: {type(e).__name__}: {e}")
 
@@ -417,8 +344,7 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
                 last_text_image = new_img
                 
                 # Predictive: lo programma per apparire all'esatto istante della riga
-                show_at = sync_state.song_start_time + t_line - sync_state.manual_offset
-                show_at = max(show_at, time.time())
+                show_at = max(sync_state.wallclock_for(t_line), time.time())
                 generated_indices.add(idx)
                 _put_image(new_img, live.crossfade_text, show_at)
 
