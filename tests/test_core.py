@@ -82,5 +82,20 @@ class SyncStateTest(unittest.TestCase):
         self.assertEqual(s.manual_offset, 0.0)
 
 
+class PresetsTest(unittest.TestCase):
+    def test_default_presets_are_valid_and_short(self):
+        import json
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "default_presets.json")
+        presets = json.load(open(path, encoding="utf-8"))
+        self.assertGreater(len(presets), 0)
+        names = set()
+        for p in presets:
+            self.assertTrue(p["name"] and p["name"] not in names)
+            names.add(p["name"])
+            self.assertTrue(p["idle_calm"] and p["idle_energetic"])
+            # CLIP legge max 77 token: il suffisso deve lasciare spazio a testo e mood
+            self.assertLessEqual(len(p["suffix"].split()), 30, p["name"])
+
+
 if __name__ == "__main__":
     unittest.main()

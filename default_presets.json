@@ -1,0 +1,721 @@
+[
+  {
+    "name": "UltraRealistic",
+    "suffix": "award-winning photograph, shot on 50mm lens, natural cinematic lighting, razor sharp focus, rich true-to-life textures, subtle film color grading, depth of field",
+    "idle_calm": [
+      "morning dew on a spider web catching the first golden sunrise light, macro photograph",
+      "still mountain lake at dawn with a perfect mirror reflection and soft god rays through mist",
+      "old wooden pier stretching into a calm turquoise sea at golden hour",
+      "snow-covered pine forest with gently falling snow in soft blue twilight"
+    ],
+    "idle_energetic": [
+      "giant ocean wave curling and crashing with backlit spray at sunset",
+      "lightning bolt splitting a dark storm sky above a jagged mountain range",
+      "powerful waterfall thundering into a misty gorge, rainbow in the spray",
+      "glowing lava river flowing down a volcano at night under an ash cloud"
+    ]
+  },
+  {
+    "name": "Dreamlike",
+    "suffix": "dreamlike surreal digital painting, soft glowing light, pastel and iridescent colors, ethereal haze, floating elements, highly detailed, magical atmosphere",
+    "idle_calm": [
+      "clouds of colored ink blooming in clear water, soft pastel hues",
+      "aurora borealis rippling over a silent snowy valley",
+      "bioluminescent jellyfish drifting through a deep blue void",
+      "a staircase of clouds rising toward a pale pink moon"
+    ],
+    "idle_energetic": [
+      "kaleidoscope of glowing fractal shapes in electric colors",
+      "paint splashes frozen mid-air in vivid saturated pigments",
+      "shattered mirror pieces floating with rainbow refractions",
+      "swirling vortex of light and colored smoke in a dream sky"
+    ]
+  },
+  {
+    "name": "Cyberpunk",
+    "suffix": "cyberpunk city at night, neon signs in cyan and magenta, rain-soaked reflective streets, volumetric haze, holographic billboards, cinematic rim lighting, blade runner mood",
+    "idle_calm": [
+      "rain droplets on a window with blurred neon city lights behind",
+      "quiet alley with glowing neon signs reflected in puddles",
+      "rooftop view over a misty futuristic skyline at night",
+      "single neon kanji sign buzzing in fog over empty wet street"
+    ],
+    "idle_energetic": [
+      "flying cars streaking between towering neon skyscrapers",
+      "explosion of neon light in a crowded rainy megacity street",
+      "glowing data streams and lasers crossing a dark city canyon",
+      "holographic dragon coiling around a skyscraper at night"
+    ]
+  },
+  {
+    "name": "Anime",
+    "suffix": "anime key visual, studio ghibli and makoto shinkai inspired, vibrant clean cel shading, luminous sky, detailed background art, soft volumetric light",
+    "idle_calm": [
+      "cherry blossom petals drifting over a quiet riverside town in spring",
+      "countryside at night under a sky full of shooting stars",
+      "magical forest path glowing with fireflies at dusk",
+      "towering summer clouds above a seaside railway"
+    ],
+    "idle_energetic": [
+      "anime magic circle erupting with glowing runes and sparks",
+      "giant mecha silhouetted against a burning sunset sky",
+      "storm of glowing energy swirling above a city skyline",
+      "a portal of light tearing open the night sky"
+    ],
+    "negative": "blurry, low quality, jpeg artifacts, deformed, distorted, disfigured face, bad anatomy, extra fingers, extra limbs, watermark, text, signature, logo"
+  },
+  {
+    "name": "Oil Painting",
+    "suffix": "impressionist oil painting on canvas, thick visible brushstrokes, rich layered color, soft natural light, painterly texture, museum masterpiece",
+    "idle_calm": [
+      "misty lake at dawn with rowboat, monet style",
+      "rolling lavender fields under a warm summer sky",
+      "moonlit ocean with silver reflections, romantic mood",
+      "garden path with dappled sunlight and blooming flowers"
+    ],
+    "idle_energetic": [
+      "swirling starry night sky over a village, van gogh style",
+      "stormy seascape with towering waves and dark clouds",
+      "field of sunflowers whipped by a strong wind",
+      "fiery sunset exploding across a wide river valley"
+    ]
+  },
+  {
+    "name": "Vaporwave",
+    "suffix": "vaporwave aesthetic, pink and cyan gradient sky, marble statue fragments, retro 80s grid, glossy chrome, soft glow, dreamy nostalgic mood",
+    "idle_calm": [
+      "greek marble bust floating in a pastel pink sky",
+      "empty mall fountain under soft pink neon light",
+      "palm trees reflected in a still cyan pool at sunset",
+      "retro computer on a checkered floor, pastel haze"
+    ],
+    "idle_energetic": [
+      "chrome dolphins leaping through a neon pink sunset",
+      "giant pixel sun over a glowing purple grid horizon",
+      "shattered marble statue with pink and teal light beams",
+      "neon geometric shapes spinning above a retro city"
+    ]
+  },
+  {
+    "name": "Hyperreal",
+    "suffix": "hyperrealistic photograph, crisp macro detail, natural soft light, true-to-life color, shallow depth of field, professional photography",
+    "idle_calm": [
+      "frost crystals forming on a green leaf, macro",
+      "star trails circling above a mountain silhouette",
+      "coral reef with sunbeams through crystal clear water",
+      "soap bubble surface with swirling rainbow film"
+    ],
+    "idle_energetic": [
+      "waves exploding against black cliffs with flying spray",
+      "fireworks bursting over a dark harbor",
+      "tornado over a golden wheat field under green storm clouds",
+      "wildfire glowing on a forested hillside at night"
+    ]
+  },
+  {
+    "name": "Watercolor",
+    "suffix": "delicate watercolor painting on textured paper, soft wet-on-wet blooms, gentle pigment bleeds, airy white space, loose expressive brushwork",
+    "idle_calm": [
+      "misty mountains fading into soft blue layers",
+      "cherry blossom branch against a pale sky",
+      "foggy harbor with small boats at dawn",
+      "quiet forest stream with floating autumn leaves"
+    ],
+    "idle_energetic": [
+      "vivid watercolor splash with colors colliding",
+      "stormy sea with dramatic dark ink bleeds",
+      "swirling cosmic nebula in bright watercolor pigments",
+      "flock of birds bursting from a colorful sky"
+    ]
+  },
+  {
+    "name": "Cinematic",
+    "suffix": "cinematic film still, anamorphic widescreen, dramatic moody lighting, teal and orange color grade, volumetric fog, shallow depth of field, 35mm film grain",
+    "idle_calm": [
+      "misty forest at golden hour with long light rays",
+      "empty city street at dawn after rain",
+      "single beam of window light in a dark dusty room",
+      "lone tree silhouetted against a fading orange sky"
+    ],
+    "idle_energetic": [
+      "rain-soaked highway at night with streaking headlights",
+      "thunderclouds rolling over mountains lit by lightning",
+      "embers and sparks swirling through a dark warehouse",
+      "storm waves crashing on a lighthouse at sunset"
+    ]
+  },
+  {
+    "name": "Street Art",
+    "suffix": "street art mural on a weathered brick wall, spray paint texture, bold black outlines, vivid saturated colors, paint drips, stencil graphics, urban daylight",
+    "idle_calm": [
+      "mural of birds taking flight with paint drips",
+      "giant mural of a sleeping fox in vibrant colors",
+      "stencil of a paper boat sailing on cracked concrete",
+      "colorful graffiti wall in soft morning light"
+    ],
+    "idle_energetic": [
+      "explosive mural of a dancer mid-jump",
+      "wild graffiti of a roaring tiger in neon colors",
+      "street art of skaters with bold motion lines",
+      "graffiti tags exploding with color across a train"
+    ],
+    "negative": "blurry, low quality, jpeg artifacts, deformed, distorted, disfigured face, bad anatomy, extra fingers, extra limbs, watermark, text, signature, logo"
+  },
+  {
+    "name": "Pixel Art",
+    "suffix": "detailed 16-bit pixel art, retro game scene, crisp pixels, limited vibrant palette, clean dithering, parallax background",
+    "idle_calm": [
+      "peaceful pixel village at dusk with warm windows",
+      "floating islands with waterfalls in a calm sky",
+      "glowing crystal cave with sparkling gems",
+      "pixel forest with fireflies under a full moon"
+    ],
+    "idle_energetic": [
+      "pixel dragon breathing fire over a castle",
+      "boss battle arena with energy beams and sparks",
+      "volcano erupting with bright pixel lava",
+      "spaceship dogfight with lasers among asteroids"
+    ]
+  },
+  {
+    "name": "Pop Art",
+    "suffix": "pop art screenprint, bold flat primary colors, halftone dots, thick black outlines, high contrast, roy lichtenstein and andy warhol inspired",
+    "idle_calm": [
+      "repeating grid of colorful flowers, warhol style",
+      "retro telephone on a halftone background",
+      "cherry soda bottle with bold flat shadows",
+      "pastel lips pattern with halftone dots"
+    ],
+    "idle_energetic": [
+      "comic explosion burst with POW style shapes",
+      "lightning bolt in bold primary colors and halftone",
+      "rocket blasting off in bright flat colors",
+      "dynamic collage of stars and bursts"
+    ],
+    "negative": "blurry, low quality, jpeg artifacts, deformed, distorted, disfigured face, bad anatomy, extra fingers, extra limbs, watermark, text, signature, logo"
+  },
+  {
+    "name": "Comic Book",
+    "suffix": "comic book illustration, bold inked lines, dynamic composition, cel coloring with halftone shading, dramatic perspective, graphic novel art",
+    "idle_calm": [
+      "quiet rooftop at night overlooking the city",
+      "rainy noir street with long shadows",
+      "lighthouse on a cliff under a stormy sky",
+      "lone hero silhouette watching the sunrise"
+    ],
+    "idle_energetic": [
+      "superhero bursting through a wall with debris flying",
+      "giant robot battle in a city street",
+      "energy blast lighting up the night sky",
+      "car chase with speed lines through downtown"
+    ],
+    "negative": "blurry, low quality, jpeg artifacts, deformed, distorted, disfigured face, bad anatomy, extra fingers, extra limbs, watermark, text, signature, logo"
+  },
+  {
+    "name": "Renaissance",
+    "suffix": "renaissance oil painting, old master technique, chiaroscuro lighting, rich warm tones, fine glazing detail, classical composition, museum masterpiece",
+    "idle_calm": [
+      "golden valley with a distant hill town at sunset",
+      "still life of fruit and drapery in soft window light",
+      "misty river at dawn with ancient stone bridge",
+      "candlelit baroque interior with velvet curtains"
+    ],
+    "idle_energetic": [
+      "stormy heavens with dramatic sunlit clouds",
+      "tempestuous sea with a sailing ship at sunset",
+      "lightning over a classical temple ruin",
+      "erupting volcano lighting up a dark sky"
+    ]
+  },
+  {
+    "name": "Charcoal Sketch",
+    "suffix": "charcoal drawing on textured paper, expressive strokes, soft smudged shading, deep blacks and light greys, hand-drawn fine art sketch",
+    "idle_calm": [
+      "misty pine forest in soft charcoal tones",
+      "quiet harbor with small boats",
+      "botanical study of wild flowers",
+      "old stone bridge over a calm river"
+    ],
+    "idle_energetic": [
+      "storm clouds over a stormy sea, bold dark strokes",
+      "galloping horses in energetic gestural lines",
+      "wind-swept trees bending in a gale",
+      "crashing waves against rocks, dramatic contrast"
+    ],
+    "negative": "low quality, deformed, distorted, bad anatomy, watermark, text, signature, logo, portrait, face, person, human"
+  },
+  {
+    "name": "Low Poly 3D",
+    "suffix": "low poly 3d render, faceted geometric shapes, flat shading, soft gradient lighting, clean minimal composition, isometric view, octane render",
+    "idle_calm": [
+      "low poly mountains under a pastel sunset",
+      "small floating island with trees and a waterfall",
+      "geometric forest with soft morning light",
+      "calm low poly lake with a tiny cabin"
+    ],
+    "idle_energetic": [
+      "low poly volcano erupting with sharp lava shards",
+      "geometric storm with lightning bolts",
+      "rocket launching from a low poly planet",
+      "crystal shards exploding outward"
+    ]
+  },
+  {
+    "name": "Surrealist",
+    "suffix": "surrealist oil painting, dreamlike impossible scene, salvador dali and rene magritte inspired, precise detail, long soft shadows, uncanny calm atmosphere",
+    "idle_calm": [
+      "melting clocks draped over branches in a vast desert",
+      "floating islands with upside-down waterfalls",
+      "door standing alone on a beach opening onto the night sky",
+      "two moons over a pastel desert with long shadows"
+    ],
+    "idle_energetic": [
+      "ocean pouring out of a giant teacup into the sky",
+      "elephants on stilt legs crossing a burning desert",
+      "staircase spiraling into a whirlpool of clouds",
+      "city folding over itself under a stormy sky"
+    ]
+  },
+  {
+    "name": "Psychedelic",
+    "suffix": "psychedelic 60s poster art, swirling organic patterns, saturated rainbow colors, kaleidoscopic symmetry, fractal details, glowing outlines",
+    "idle_calm": [
+      "slow swirling lava lamp shapes in warm colors",
+      "symmetrical mandala of pastel flowers",
+      "rolling hills with swirling patterned sky",
+      "mushroom forest glowing in soft rainbow light"
+    ],
+    "idle_energetic": [
+      "exploding kaleidoscope of neon colors",
+      "fractal spiral tunnel in vivid rainbow hues",
+      "giant eye surrounded by swirling flames of color",
+      "melting rainbow waves crashing in patterns"
+    ]
+  },
+  {
+    "name": "Dark Fantasy",
+    "suffix": "dark fantasy concept art, gothic atmosphere, moody dramatic lighting, deep shadows, mystical fog, intricate details, epic scale, muted desaturated palette",
+    "idle_calm": [
+      "ruined castle on a cliff shrouded in mist",
+      "moonlit lake surrounded by dead twisted trees",
+      "gothic cathedral interior lit by violet candles",
+      "ancient stone gate glowing faintly in fog"
+    ],
+    "idle_energetic": [
+      "dragon flying over a burning fortress",
+      "storm of dark magic swirling above a battlefield",
+      "giant beast emerging from shadows with glowing eyes",
+      "lightning striking black spires under a red sky"
+    ]
+  },
+  {
+    "name": "Cosmic",
+    "suffix": "cosmic space art, colorful nebula, glowing stars, deep space, astrophotography style, vast scale, luminous gas clouds, sharp detail",
+    "idle_calm": [
+      "soft pastel nebula drifting among distant stars",
+      "spiral galaxy seen from far away",
+      "ringed planet rising over a quiet moon surface",
+      "milky way over a calm reflective lake"
+    ],
+    "idle_energetic": [
+      "supernova explosion with shockwaves of light",
+      "black hole bending light into a glowing ring",
+      "comet streaking through a vivid nebula",
+      "colliding galaxies in bright swirling colors"
+    ]
+  },
+  {
+    "name": "Glitch Art",
+    "suffix": "glitch art, datamosh distortion, rgb channel split, pixel sorting, scanlines, vhs artifacts, corrupted digital image, neon on black",
+    "idle_calm": [
+      "calm ocean horizon with soft pixel sorting",
+      "flower in slow rgb channel shift",
+      "empty room with gentle vhs color bleed",
+      "city skyline with soft scanlines at dusk"
+    ],
+    "idle_energetic": [
+      "face of a statue shattered into glitching pixels",
+      "neon city corrupted by violent datamosh",
+      "exploding rgb split shards on black",
+      "highway at night torn apart by digital noise"
+    ],
+    "negative": "low quality, deformed, distorted, bad anatomy, watermark, text, signature, logo, portrait, face, person, human"
+  },
+  {
+    "name": "Stained Glass",
+    "suffix": "stained glass window art, jewel-tone translucent glass, thick black lead lines, backlit glowing light, gothic cathedral, intricate geometric design",
+    "idle_calm": [
+      "rose window glowing in soft morning light",
+      "stained glass forest with deer and flowers",
+      "calm sea and moon in jewel-tone glass",
+      "light streaming through glass onto stone floor"
+    ],
+    "idle_energetic": [
+      "stained glass phoenix rising in flames",
+      "sunburst of bright colored glass shards",
+      "stormy sea with lightning in stained glass",
+      "dragon coiling across a cathedral window"
+    ]
+  },
+  {
+    "name": "Sumi-e",
+    "suffix": "sumi-e japanese ink painting, black ink on rice paper, minimalist composition, expressive brush strokes, soft ink wash gradients, zen negative space",
+    "idle_calm": [
+      "misty mountains fading into white space",
+      "single bamboo stalk with leaves in the wind",
+      "plum blossom branch with a small bird",
+      "quiet pond with a lone fisherman boat"
+    ],
+    "idle_energetic": [
+      "dragon twisting through storm clouds in bold ink",
+      "crashing wave in dynamic brush strokes",
+      "galloping horse in energetic ink splashes",
+      "koi fish leaping in splashing ink"
+    ]
+  },
+  {
+    "name": "Risograph",
+    "suffix": "risograph print, two-color fluorescent pink and blue inks, grainy halftone texture, slight misregistration, flat shapes, indie poster design",
+    "idle_calm": [
+      "quiet mountain landscape in two tones",
+      "potted plants on a windowsill",
+      "small boat on a calm lake",
+      "city rooftops at sunset"
+    ],
+    "idle_energetic": [
+      "rocket launch with bold halftone smoke",
+      "crashing ocean wave in fluorescent inks",
+      "lightning storm over a city",
+      "tiger leaping in pink and blue"
+    ],
+    "negative": "low quality, deformed, distorted, bad anatomy, watermark, text, signature, logo, portrait, face, person, human"
+  },
+  {
+    "name": "Liquid Marble",
+    "suffix": "liquid marble fluid art, swirling paint cells, ebru marbling, glossy resin finish, smooth flowing gradients, gold veins, abstract macro",
+    "idle_calm": [
+      "soft pastel marble swirls with thin gold lines",
+      "calm blue and white marbled waves",
+      "creamy pink and beige fluid art",
+      "teal ink cells spreading slowly"
+    ],
+    "idle_energetic": [
+      "explosive jewel-tone fluid pour",
+      "black and gold marble with violent swirls",
+      "vivid rainbow paint cells bursting",
+      "crimson and turquoise fluid storm"
+    ]
+  },
+  {
+    "name": "Nature Macro",
+    "suffix": "macro nature photography, extreme close-up, intricate organic detail, soft natural light, creamy bokeh background, vivid true colors",
+    "idle_calm": [
+      "moss covered in morning dew drops",
+      "butterfly wing scales with iridescent shimmer",
+      "tiny mushrooms on a forest floor in soft light",
+      "fern frond unfurling in green light"
+    ],
+    "idle_energetic": [
+      "water droplet splashing into a still pool",
+      "bee covered in pollen on a bright flower",
+      "dandelion seeds bursting into the wind",
+      "lightning-fast hummingbird at a red flower"
+    ]
+  },
+  {
+    "name": "Holographic",
+    "suffix": "iridescent holographic chrome, prismatic rainbow reflections, opalescent surfaces, liquid metal, soft studio lighting, futuristic 3d render",
+    "idle_calm": [
+      "soft iridescent waves of liquid chrome",
+      "holographic bubble floating in dark space",
+      "pastel opal surface with gentle ripples",
+      "chrome flower with rainbow reflections"
+    ],
+    "idle_energetic": [
+      "explosion of holographic shards",
+      "iridescent ribbons twisting at high speed",
+      "liquid metal splash with rainbow highlights",
+      "prism shattering light into neon beams"
+    ]
+  },
+  {
+    "name": "Reggae",
+    "suffix": "warm reggae art, red yellow and green palette, tropical jamaican sunshine, hand-painted mural style, lush foliage, relaxed vibrant mood",
+    "idle_calm": [
+      "palm trees on a quiet beach at sunset",
+      "lush jungle waterfall in golden light",
+      "hibiscus flowers on weathered painted wood",
+      "smoke drifting through warm yellow light in a shack"
+    ],
+    "idle_energetic": [
+      "festival flags in red yellow green waving in wind",
+      "big sound system stage with colorful lights",
+      "tropical storm with bright rainbow",
+      "carnival streamers and confetti in the sun"
+    ]
+  },
+  {
+    "name": "Hip Hop",
+    "suffix": "hip hop album cover art, urban night, gold and black palette, glossy luxury textures, bold graphic design, graffiti accents, dramatic lighting",
+    "idle_calm": [
+      "vintage boombox on a concrete rooftop at golden hour",
+      "gold chain on black velvet",
+      "graffiti brick wall under soft street light",
+      "empty subway station with neon glow"
+    ],
+    "idle_energetic": [
+      "gold confetti exploding under stage lights",
+      "dripping liquid gold on black marble",
+      "city skyline at night with spotlights",
+      "graffiti wall bursting with color"
+    ],
+    "negative": "blurry, low quality, jpeg artifacts, deformed, distorted, disfigured face, bad anatomy, extra fingers, extra limbs, watermark, text, signature, logo"
+  },
+  {
+    "name": "Punk",
+    "suffix": "punk zine collage, xerox photocopy texture, ripped paper, black red and white, cut-out letters, high contrast, raw diy print",
+    "idle_calm": [
+      "ripped posters on a brick wall",
+      "safety pins and patches on a leather jacket",
+      "crumpled flyer on a wet sidewalk",
+      "stark black and white city alley"
+    ],
+    "idle_energetic": [
+      "chaotic collage of torn shapes in red and black",
+      "smashed guitar with flying splinters",
+      "spray paint explosion on a wall",
+      "skull with lightning bolts, high contrast"
+    ],
+    "negative": "low quality, deformed, distorted, bad anatomy, watermark, text, signature, logo, portrait, face, person, human"
+  },
+  {
+    "name": "Metal",
+    "suffix": "heavy metal album cover art, dark epic fantasy, fire and smoke, dramatic chiaroscuro, intricate metallic detail, ominous red glow",
+    "idle_calm": [
+      "gothic cathedral ruins in mist",
+      "skull on dark stone lit by a single candle",
+      "runes glowing faintly on an ancient wall",
+      "jagged peaks under stormy clouds"
+    ],
+    "idle_energetic": [
+      "dragon breathing fire over black mountains",
+      "flaming skull bursting from darkness",
+      "lightning striking iron spires",
+      "river of fire beneath a dark citadel"
+    ]
+  },
+  {
+    "name": "Jazz",
+    "suffix": "jazz club atmosphere, smoky warm light, sepia and amber tones, art deco details, vintage 1950s photograph, intimate noir mood",
+    "idle_calm": [
+      "empty jazz bar with a piano in warm dim light",
+      "vintage saxophone resting on a velvet chair",
+      "smoke curling through a beam of yellow light",
+      "art deco gold pattern on a dark wall"
+    ],
+    "idle_energetic": [
+      "trumpet bell catching a bright spotlight",
+      "silhouettes of a jazz band in smoky light",
+      "piano keys under dramatic stage light",
+      "gold art deco fan pattern radiating outward"
+    ],
+    "negative": "blurry, low quality, jpeg artifacts, deformed, distorted, disfigured face, bad anatomy, extra fingers, extra limbs, watermark, text, signature, logo"
+  },
+  {
+    "name": "Electronic",
+    "suffix": "electronic music visual, laser beams cutting through haze, glowing wireframe geometry, led light grid, futuristic club, deep blacks with vivid neon",
+    "idle_calm": [
+      "single laser beam piercing dark fog",
+      "slowly rotating wireframe sphere",
+      "led grid glowing in a dark room",
+      "neon triangle floating in a void"
+    ],
+    "idle_energetic": [
+      "laser show exploding through a smoky arena",
+      "wireframe tunnel rushing toward the viewer",
+      "strobe lights and lasers over a crowd",
+      "neon geometry shattering into light"
+    ],
+    "negative": "blurry, low quality, jpeg artifacts, deformed, distorted, disfigured face, bad anatomy, extra fingers, extra limbs, watermark, text, signature, logo"
+  },
+  {
+    "name": "Disco",
+    "suffix": "disco glamour, mirror ball reflections, sparkling sequins, warm golden and magenta lights, 70s glam, glossy shimmering surfaces",
+    "idle_calm": [
+      "mirror ball casting soft dots of light",
+      "sequin fabric glittering in warm light",
+      "empty light-up dance floor",
+      "golden sparkles drifting in the dark"
+    ],
+    "idle_energetic": [
+      "mirror ball exploding with rainbow light beams",
+      "glitter and confetti raining down",
+      "colorful dance floor tiles flashing",
+      "spinning lights over a 70s club"
+    ]
+  },
+  {
+    "name": "R&B Soul",
+    "suffix": "romantic r&b mood, warm candlelight, deep burgundy and gold palette, velvet and silk textures, soft glow, intimate cinematic photography",
+    "idle_calm": [
+      "velvet curtain in warm candlelight",
+      "rose petals on dark polished wood",
+      "silk fabric flowing in soft light",
+      "sunset light through sheer curtains"
+    ],
+    "idle_energetic": [
+      "swirling red and gold silk",
+      "rose petals bursting in warm light",
+      "liquid gold and crimson flowing",
+      "candle flames dancing in the dark"
+    ]
+  },
+  {
+    "name": "Lo-fi",
+    "suffix": "cozy lo-fi anime illustration, warm lamplight, soft pastel colors, gentle film grain, rainy evening mood, detailed calm interior",
+    "idle_calm": [
+      "cozy desk with plants and a warm lamp by a rainy window",
+      "cafe interior with soft afternoon light",
+      "stack of books and steaming tea",
+      "city rooftops at sunset seen from a bedroom"
+    ],
+    "idle_energetic": [
+      "rainy city street at night with glowing neon signs",
+      "train passing through a lit city at dusk",
+      "umbrellas on a busy street in the rain",
+      "fireworks seen from a cozy balcony"
+    ],
+    "negative": "low quality, deformed, distorted, bad anatomy, watermark, text, signature, logo, portrait, face, person, human"
+  },
+  {
+    "name": "Synthwave",
+    "suffix": "synthwave outrun art, neon magenta and cyan, glowing retro sun, chrome reflections, laser grid horizon, 80s retro-futurism, palm silhouettes",
+    "idle_calm": [
+      "retro sun setting behind a neon grid",
+      "palm trees against a pink and purple sky",
+      "empty highway into a glowing horizon",
+      "neon mountains under a starry sky"
+    ],
+    "idle_energetic": [
+      "sports car racing on a neon highway",
+      "laser sun rays bursting over a grid",
+      "neon tunnel with light streaks",
+      "lightning over a retro chrome city"
+    ]
+  },
+  {
+    "name": "Tropical",
+    "suffix": "tropical paradise, golden hour beach light, turquoise water, lush palm leaves, warm sun-kissed tones, dreamy summer photograph",
+    "idle_calm": [
+      "calm beach at sunset with palm silhouettes",
+      "turquoise lagoon with gentle ripples",
+      "hammock between palm trees at dusk",
+      "wet sand with sunset reflections"
+    ],
+    "idle_energetic": [
+      "turquoise waves breaking in golden light",
+      "palm trees bending in a tropical storm",
+      "parrots flying over a jungle canopy",
+      "waterfall into a bright tropical pool"
+    ]
+  },
+  {
+    "name": "Ambient",
+    "suffix": "minimalist ambient landscape, vast open space, soft diffused light, muted pastel palette, gentle fog, calm contemplative atmosphere, fine art photography",
+    "idle_calm": [
+      "empty desert under a pale sky",
+      "still lake with low drifting mist",
+      "single cloud over an endless sea",
+      "pastel mountains fading into haze"
+    ],
+    "idle_energetic": [
+      "slow storm rolling over vast plains",
+      "aurora shimmering above empty tundra",
+      "dramatic clouds racing across the sky",
+      "turbulent sea under heavy grey clouds"
+    ]
+  },
+  {
+    "name": "Drum and Bass",
+    "suffix": "dark underground rave, ultraviolet and acid green neon, concrete warehouse, laser haze, strobe light, jungle foliage, high contrast",
+    "idle_calm": [
+      "dark warehouse with a single neon strip light",
+      "concrete tunnel glowing faint purple",
+      "jungle leaves backlit by uv light",
+      "speaker stack in low ultraviolet haze"
+    ],
+    "idle_energetic": [
+      "lasers slicing through a smoky warehouse",
+      "shockwave rings of neon light",
+      "strobe flashes over a crowd silhouette",
+      "jungle vines glowing in ultraviolet chaos"
+    ],
+    "negative": "blurry, low quality, jpeg artifacts, deformed, distorted, disfigured face, bad anatomy, extra fingers, extra limbs, watermark, text, signature, logo"
+  },
+  {
+    "name": "Indie Rock Pop",
+    "suffix": "indie rock music video still, 35mm film photo, warm faded colors, light leaks, soft grain, golden hour, nostalgic youthful mood",
+    "idle_calm": [
+      "electric guitar leaning against an amp in a sunlit room",
+      "cassette tapes on a wooden floor",
+      "polaroid photos pinned on a bedroom wall",
+      "garage with instruments in warm light"
+    ],
+    "idle_energetic": [
+      "concert crowd under colorful stage lights and fog",
+      "guitarist jumping on stage with light flare",
+      "spinning vinyl record with neon reflections",
+      "confetti falling over a rock stage"
+    ],
+    "negative": "low quality, deformed, distorted, bad anatomy, watermark, text, signature, logo, disfigured face, bad anatomy"
+  },
+  {
+    "name": "Steampunk",
+    "suffix": "steampunk illustration, brass and copper machinery, intricate clockwork gears, victorian industrial design, warm amber lighting, steam and haze",
+    "idle_calm": [
+      "antique clock with exposed gears in a dim study",
+      "brass compass on an old world map",
+      "airships floating through golden mist",
+      "victorian workshop with glowing lamps"
+    ],
+    "idle_energetic": [
+      "factory exploding with steam and sparks",
+      "giant tesla coils throwing lightning",
+      "steam train bursting through a mountain",
+      "clockwork dragon with spinning gears"
+    ]
+  },
+  {
+    "name": "90s Grunge MTV",
+    "suffix": "90s grunge music video still, heavy film grain, vhs artifacts, washed-out colors, high contrast flash, raw distressed texture, alternative rock",
+    "idle_calm": [
+      "old crt tv glowing in a dark room",
+      "torn concert posters on a brick wall",
+      "pile of cassette tapes on a carpet",
+      "rainy seattle street at dusk"
+    ],
+    "idle_energetic": [
+      "smoke and saturated strobe lights on stage",
+      "smashed guitar on a stage floor",
+      "distorted vhs footage of a crowd",
+      "flash photo of a mosh pit"
+    ],
+    "negative": "low quality, deformed, distorted, bad anatomy, watermark, text, signature, logo, disfigured face, bad anatomy"
+  },
+  {
+    "name": "Art Nouveau",
+    "suffix": "art nouveau illustration, alphonse mucha inspired, elegant flowing lines, ornate floral borders, soft pastel and gold palette, decorative poster",
+    "idle_calm": [
+      "water lilies on a calm mirror pond",
+      "flowering branches intertwining in an arch",
+      "peacock feathers in soft gold and teal",
+      "stained glass window with floral motifs"
+    ],
+    "idle_energetic": [
+      "golden swirling lines like waves",
+      "vortex of petals and autumn leaves",
+      "blooming flowers bursting from ornate frames",
+      "phoenix in flowing gold ornaments"
+    ]
+  }
+]

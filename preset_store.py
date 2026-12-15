@@ -67,8 +67,9 @@ def reset_to_builtin():
 
 
 def update_preset(index: int, name: str, suffix: str,
-                  idle_calm: list, idle_energetic: list):
-    """Sostituisce in-place il preset all'indice dato. Salva su disco."""
+                  idle_calm: list, idle_energetic: list, negative: str = ""):
+    """Sostituisce in-place il preset all'indice dato. Salva su disco.
+    negative vuoto = usa NEGATIVE_PROMPT di config.py."""
     _ensure_loaded()
     with _lock:
         if 0 <= index < len(_presets):
@@ -78,6 +79,8 @@ def update_preset(index: int, name: str, suffix: str,
                 "idle_calm": list(idle_calm),
                 "idle_energetic": list(idle_energetic),
             }
+            if negative:
+                _presets[index]["negative"] = negative
     save_to_disk()
 
 
@@ -85,12 +88,15 @@ def add_preset(preset: dict) -> int:
     """Aggiunge un preset in fondo. Salva. Ritorna il nuovo indice."""
     _ensure_loaded()
     with _lock:
-        _presets.append({
+        new = {
             "name": preset.get("name", "Nuovo preset"),
             "suffix": preset.get("suffix", ""),
             "idle_calm": list(preset.get("idle_calm", [])),
             "idle_energetic": list(preset.get("idle_energetic", [])),
-        })
+        }
+        if preset.get("negative"):
+            new["negative"] = preset["negative"]
+        _presets.append(new)
         new_idx = len(_presets) - 1
     save_to_disk()
     return new_idx

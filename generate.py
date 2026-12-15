@@ -24,7 +24,7 @@ from config import (
 )
 from live_config import live
 from audio_capture import music_state
-from style_state import effective_suffix, pick_active_preset, style_state
+from style_state import effective_negative, effective_suffix, pick_active_preset, style_state
 from sync_state import sync_state
 from generation_mode import determine_generation_mode
 from zimage import is_zimage, load_zimage_pipeline
@@ -304,6 +304,7 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
             walk_step += 0.7 + 3.5 * energy
 
             style_suffix = effective_suffix()
+            negative = effective_negative(NEGATIVE_PROMPT)
             full_idle_prompt = f"{walk_prompt}, {style_suffix}" if style_suffix else walk_prompt
 
             style_state.last_prompt = full_idle_prompt
@@ -311,7 +312,7 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
 
             try:
                 result = t2i_pipe(
-                    prompt=full_idle_prompt, negative_prompt=NEGATIVE_PROMPT, num_inference_steps=num_steps, guidance_scale=eff_guidance,
+                    prompt=full_idle_prompt, negative_prompt=negative, num_inference_steps=num_steps, guidance_scale=eff_guidance,
                     height=img_size_idle, width=img_size_idle, latents=latents,
                 )
                 new_img = result.images[0]
@@ -328,6 +329,7 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
         mood = build_mood_modifier(energy, bass, treble)
         pick_active_preset()
         style_suffix = effective_suffix()
+        negative = effective_negative(NEGATIVE_PROMPT)
 
         lyric_for_prompt = line_text
 
@@ -349,12 +351,12 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
                     strength = max(0.1, min(0.95, live.image_continuity_strength))
                     eff_steps = max(num_steps, int(1.0 / max(strength, 0.05)) + 1)
                     result = i2i_pipe(
-                        prompt=full, negative_prompt=NEGATIVE_PROMPT, image=init, strength=strength,
+                        prompt=full, negative_prompt=negative, image=init, strength=strength,
                         num_inference_steps=eff_steps, guidance_scale=eff_guidance, generator=gen,
                     )
                 else:
                     result = t2i_pipe(
-                        prompt=full, negative_prompt=NEGATIVE_PROMPT, num_inference_steps=num_steps, guidance_scale=eff_guidance,
+                        prompt=full, negative_prompt=negative, num_inference_steps=num_steps, guidance_scale=eff_guidance,
                         height=img_size_text, width=img_size_text, generator=gen,
                     )
                     
@@ -380,7 +382,7 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
                     strength = max(0.2, min(0.6, 0.3 + 0.3 * energy))
                     eff_steps = max(num_steps, int(1.0 / max(strength, 0.05)) + 1)
                     result = i2i_pipe(
-                        prompt=full, negative_prompt=NEGATIVE_PROMPT, image=init, strength=strength,
+                        prompt=full, negative_prompt=negative, image=init, strength=strength,
                         num_inference_steps=eff_steps, guidance_scale=eff_guidance, generator=gen,
                     )
                     new_img = result.images[0]
@@ -390,7 +392,7 @@ def image_generation_thread(image_queue: queue.Queue, stop_event: threading.Even
                 else:
                     # Fallback (non dovrebbe succedere)
                     result = t2i_pipe(
-                        prompt=full, negative_prompt=NEGATIVE_PROMPT, num_inference_steps=num_steps, guidance_scale=eff_guidance,
+                        prompt=full, negative_prompt=negative, num_inference_steps=num_steps, guidance_scale=eff_guidance,
                         height=img_size_text, width=img_size_text, generator=gen,
                     )
                     last_text_image = result.images[0]

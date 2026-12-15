@@ -51,7 +51,7 @@ def open_preset_editor(parent_root, refresh_callback):
 
     win = ctk.CTkToplevel(parent_root)
     win.title(f"Modifica preset: {preset['name']}")
-    win.geometry("560x620")
+    win.geometry("560x720")
     win.transient(parent_root)
     win.grab_set()
 
@@ -79,6 +79,12 @@ def open_preset_editor(parent_root, refresh_callback):
     energetic_txt.pack(fill="both", expand=True, padx=10)
     energetic_txt.insert("1.0", "\n".join(preset["idle_energetic"]))
 
+    ctk.CTkLabel(win, text="Negative prompt (opzionale — vuoto = default, cosa NON generare):",
+              font=("Segoe UI", 9, "bold")).pack(anchor="w", **pad)
+    negative_txt = ctk.CTkTextbox(win, height=50)
+    negative_txt.pack(fill="x", padx=10)
+    negative_txt.insert("1.0", preset.get("negative", ""))
+
     def save_and_close():
         new_name = name_var.get().strip() or "(senza nome)"
         new_suffix = suffix_txt.get("1.0", "end").strip()
@@ -88,7 +94,8 @@ def open_preset_editor(parent_root, refresh_callback):
             new_calm = ["abstract flowing colors, dreamy"]
         if not new_energetic:
             new_energetic = ["explosive vibrant abstract motion"]
-        update_preset(idx, new_name, new_suffix, new_calm, new_energetic)
+        new_negative = " ".join(negative_txt.get("1.0", "end").split())
+        update_preset(idx, new_name, new_suffix, new_calm, new_energetic, new_negative)
         refresh_callback()
         win.destroy()
 
@@ -107,6 +114,7 @@ def create_new_preset(refresh_callback):
         "suffix": cur["suffix"],
         "idle_calm": list(cur["idle_calm"]),
         "idle_energetic": list(cur["idle_energetic"]),
+        "negative": cur.get("negative", ""),
     }
     new_idx = add_preset(new)
     style_state.index = new_idx
