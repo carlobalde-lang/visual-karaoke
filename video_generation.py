@@ -205,7 +205,11 @@ def video_generation_thread(frame_queue: queue.Queue, audio_queue: queue.Queue,
             enabled = False
 
         song_id = sync_state.song_id
-        want = enabled and bool(song_id) and not stopping
+        # Solo canzoni con testi trovati: video YouTube senza musica/testi
+        # (gameplay, vlog...) non vengono registrati.
+        has_lyrics = bool(sync_state.lyrics_lines)
+        need_lyrics = getattr(live, "video_only_with_lyrics", True)
+        want = enabled and bool(song_id) and (has_lyrics or not need_lyrics) and not stopping
 
         # scrivi ciò che è in coda PRIMA di chiudere/cambiare registrazione
         frames = drain(frame_queue)
@@ -216,6 +220,8 @@ def video_generation_thread(frame_queue: queue.Queue, audio_queue: queue.Queue,
             for ts, window in audios:
                 rec.add_audio(ts, window)
 
+        # (i testi della canzone in corso non spariscono: se want diventa False
+        #  per la stessa canzone è solo perché la registrazione è stata spenta)
         if rec is not None and (not want or rec.song_id != song_id):
             rec.finish()
             rec = None

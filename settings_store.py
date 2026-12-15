@@ -39,6 +39,7 @@ def _collect_state() -> dict:
             "transitions_enabled": dict(live.transitions_enabled),
             "video_enabled": getattr(live, "video_enabled", False),
             "video_resolution": getattr(live, "video_resolution", 1280),
+            "video_only_with_lyrics": getattr(live, "video_only_with_lyrics", True),
             # v2 additions
             "use_image_continuity": getattr(live, "use_image_continuity", False),
             "image_continuity_strength": getattr(live, "image_continuity_strength", 0.55),

@@ -53,6 +53,24 @@ echo [OK] Python trovato:
 !PY! --version
 echo.
 
+REM ---------- Ambiente Python dedicato (.venv) ----------
+REM L'app installa le sue librerie in .venv dentro questa cartella, cosi' non
+REM cambia i pacchetti globali usati da altri programmi. --system-site-packages
+REM riusa torch/CUDA gia' installati (niente download da 3 GB) ma tutto quello
+REM che l'app aggiorna o aggiunge finisce SOLO in .venv.
+if not exist ".venv\Scripts\python.exe" (
+    echo Creo l'ambiente Python dedicato in .venv ...
+    !PY! -m venv --system-site-packages .venv
+    if !errorlevel! neq 0 (
+        echo [X] Impossibile creare .venv
+        pause
+        exit /b 1
+    )
+)
+set PY=".venv\Scripts\python.exe"
+echo [OK] Uso l'ambiente dedicato .venv
+echo.
+
 REM ---------- Verifica GPU NVIDIA ----------
 where nvidia-smi >nul 2>nul
 if !errorlevel! neq 0 (

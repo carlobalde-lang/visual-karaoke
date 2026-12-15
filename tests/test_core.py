@@ -82,6 +82,21 @@ class SyncStateTest(unittest.TestCase):
         self.assertEqual(s.manual_offset, 0.0)
 
 
+class MediaMetadataTest(unittest.TestCase):
+    def test_youtube_titles(self):
+        from media_session import normalize_media_metadata as n
+        self.assertEqual(n("Warner Music Italy", "Morcheeba - Rome wasn't built in a day (Official Video)", "chrome"),
+                         ("Morcheeba", "Rome wasn't built in a day"))
+        self.assertEqual(n("Morcheeba - Topic", "World Looking In", "msedge"), ("Morcheeba", "World Looking In"))
+        self.assertEqual(n("Mudda", "New Trackmania update | BTC Practice", "chrome"),
+                         ("Mudda", "New Trackmania update"))
+
+    def test_music_apps_keep_title(self):
+        from media_session import normalize_media_metadata as n
+        self.assertEqual(n("The Beatles", "Let It Be - Remastered 2009", "Spotify.exe"),
+                         ("The Beatles", "Let It Be - Remastered 2009"))
+
+
 class PresetsTest(unittest.TestCase):
     def test_default_presets_are_valid_and_short(self):
         import json
