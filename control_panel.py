@@ -233,6 +233,16 @@ def apply_performance_preset(name: str):
 
 def control_panel_thread(stop_event: threading.Event):
     """Avvia la finestra Tkinter dei controlli su questo thread."""
+    _run_control_panel(stop_event)
+    # Libera gli oggetti Tk QUI, nel thread di Tk. Se restano vivi fino alla
+    # chiusura del programma, Python li cancella dal thread principale e Tk
+    # stampa "RuntimeError: main thread is not in main loop".
+    import gc
+    _slider_registry.clear()
+    gc.collect()
+
+
+def _run_control_panel(stop_event: threading.Event):
     ctk.set_appearance_mode("dark")
     ctk.set_default_color_theme("blue")
     root = ctk.CTk()
@@ -703,6 +713,15 @@ def control_panel_thread(stop_event: threading.Event):
 
     ctk.CTkSwitch(video_frame, text="Registra video", variable=video_var,
                   command=on_video_toggle).pack(anchor="w", padx=10, pady=(4, 2))
+
+    lyrics_only_var = tk.BooleanVar(value=live.video_only_with_lyrics)
+
+    def on_lyrics_only_toggle():
+        live.video_only_with_lyrics = lyrics_only_var.get()
+        _save_later()
+
+    ctk.CTkCheckBox(video_frame, text="Solo canzoni con testi (salta gameplay, vlog…)",
+                    variable=lyrics_only_var, command=on_lyrics_only_toggle).pack(anchor="w", padx=10, pady=2)
 
     live.video_resolution = clamp_video_width(live.video_resolution)
     video_res_lbl = ctk.CTkLabel(video_frame, text=f"Larghezza video: {live.video_resolution} px", font=("Segoe UI", 9))

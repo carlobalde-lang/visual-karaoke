@@ -49,11 +49,12 @@ def main():
     video_audio_q = queue.Queue(maxsize=4000)    # ~200 s di finestre audio da 50 ms
     stop = threading.Event()
 
+    panel_thread = threading.Thread(target=control_panel_thread, args=(stop,), daemon=True)
     threads = [
         threading.Thread(target=audio_capture_thread, args=(audio_q, video_audio_q, stop), daemon=True),
         threading.Thread(target=recognizer_thread, args=(audio_q, stop), daemon=True),
         threading.Thread(target=image_generation_thread, args=(image_q, stop), daemon=True),
-        threading.Thread(target=control_panel_thread, args=(stop,), daemon=True),
+        panel_thread,
     ]
     # Il thread video NON è daemon: alla chiusura aspettiamo che salvi il file.
     video_thread = threading.Thread(target=video_generation_thread,
@@ -67,6 +68,8 @@ def main():
     finally:
         stop.set()
         save_settings_now()
+        # lascia al pannello Tk il tempo di chiudersi nel suo thread
+        panel_thread.join(timeout=3)
         if video_thread.is_alive():
             print("[video] attendo il salvataggio dell'ultima registrazione...")
             video_thread.join(timeout=180)

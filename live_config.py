@@ -34,6 +34,7 @@ class LiveConfig:
     # ---- Video Generation Settings ----
     video_enabled: bool = False          # registra la finestra visual in videos/
     video_resolution: int = DISPLAY_W     # larghezza del video registrato (px)
+    video_only_with_lyrics: bool = True   # registra solo se sono stati trovati i testi
 
     # ---- Tempistica karaoke ----
     crossfade_text = CROSSFADE_TEXT
