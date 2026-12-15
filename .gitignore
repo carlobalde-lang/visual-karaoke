@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+videos/
+models/
+user_settings.json
+.venv/
+venv/
